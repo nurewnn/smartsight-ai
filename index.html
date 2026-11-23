@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartSight AI · Interactive 2D Student Simulation, Assembly & System Flow</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: #101624;
+      --panel-2: #161f33;
+      --border: #253352;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --cyan: #00f2fe;
+      --blue: #4facfe;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --purple: #a855f7;
+      --pink: #ec4899;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #151f38 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(16, 22, 36, 0.88);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #050811;
+      box-shadow: 0 0 20px rgba(0, 242, 254, 0.4);
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #0b101b;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.18), rgba(79, 172, 254, 0.18));
+      color: var(--cyan);
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      box-shadow: 0 0 15px rgba(0, 242, 254, 0.15);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 22px 28px 60px;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .tab-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Two-Row Control Panel for 2D Simulator */
+    .control-panel-dual {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1080px) {
+      .control-panel-dual {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ctrl-box {
+      background: linear-gradient(135deg, rgba(22, 31, 51, 0.92), rgba(14, 19, 32, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+
+    .ctrl-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-box-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-box-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .level-pills-row, .class-pills-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .level-pills-row, .class-pills-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .lvl-btn, .cls-btn {
+      background: #0b101d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .lvl-btn:hover, .cls-btn:hover {
+      border-color: var(--blue);
+      transform: translateY(-1px);
+    }
+
+    .lvl-btn.active {
+      background: rgba(0, 242, 254, 0.16);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 242, 254, 0.22);
+    }
+
+    .lvl-btn .badge-top, .cls-btn .badge-top {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .lvl-btn .title-main, .cls-btn .title-main {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .lvl-btn .desc-mini, .cls-btn .desc-mini {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .cls-btn.active-c1 {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--green);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+    }
+    .cls-btn.active-c2 {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+    }
+    .cls-btn.active-c3 {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: var(--purple);
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
+    }
+    .cls-btn.active-c4 {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--red);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.25);
+    }
+
+    /* Banner */
+    .hero-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(22, 31, 51, 0.9), rgba(16, 22, 36, 0.9));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-bottom: 22px;
+      gap: 16px;
+    }
+
+    .hero-bar h2 {
+      font-size: 1.2rem;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .hero-bar p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .action-btn:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #060913;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+    }
+
+    .action-btn.danger {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
+    }
+
+    /* Cards & Grids */
+    .assembly-grid, .journey-layout, .sim2d-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .assembly-grid, .journey-layout, .sim2d-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-card, .info-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      position: relative;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      font-size: 0.73rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 242, 254, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      font-weight: 600;
+    }
+
+    /* 2D STUDENT SIMULATION STYLES */
+    .sim2d-stage-wrap {
+      width: 100%;
+      background: #070b14;
+      border: 1px solid #1e2d4a;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #studentSimCanvas {
+      width: 100%;
+      height: 460px;
+      display: block;
+    }
+
+    .sim-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b101d;
+      padding: 14px 18px;
+      border-top: 1px solid #1e293b;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .slider-group input[type="range"] {
+      accent-color: var(--cyan);
+      width: 135px;
+      cursor: pointer;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tele-box {
+      background: #0b101d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .tele-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .tele-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      font-family: 'Consolas', monospace;
+      color: #fff;
+    }
+
+    #imuGraphCanvas {
+      width: 100%;
+      height: 115px;
+      background: #070a12;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      display: block;
+      margin-top: 8px;
+    }
+
+    /* Interactive SVG Cane Visualizer */
+    .cane-stage {
+      width: 100%;
+      height: 550px;
+      background: radial-gradient(circle at 50% 50%, #162238 0%, #0a0f1a 100%);
+      border-radius: 14px;
+      border: 1px solid #1e2b45;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cane-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .comp-node {
+      cursor: pointer;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .comp-node:hover {
+      filter: drop-shadow(0 0 12px rgba(0, 242, 254, 0.7));
+    }
+
+    .comp-node.selected .comp-box {
+      stroke: #00f2fe !important;
+      stroke-width: 3px !important;
+      filter: drop-shadow(0 0 14px rgba(0, 242, 254, 0.8));
+    }
+
+    .wire-path {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 6 4;
+      animation: wireFlow 1.5s linear infinite;
+      transition: opacity 0.4s ease;
+    }
+
+    @keyframes wireFlow {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+
+    /* Assembly Step Buttons */
+    .step-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .step-pill {
+      background: #0c1220;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .step-pill:hover {
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .step-pill.active {
+      background: rgba(0, 242, 254, 0.14);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(0, 242, 254, 0.2);
+    }
+
+    .step-pill span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--cyan);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Component Inspector Details */
+    .detail-box {
+      background: #0b101d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    .detail-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: rgba(168, 85, 247, 0.2);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+
+    .detail-box h3 {
+      font-size: 1.04rem;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .detail-box p {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.48;
+      margin-bottom: 8px;
+    }
+
+    .pin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin-top: 8px;
+    }
+
+    .pin-table th, .pin-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid #1e293b;
+      text-align: left;
+    }
+
+    .pin-table th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .wire-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    /* Pipeline Track */
+    .pipeline-track {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .stage-node {
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .stage-node:hover {
+      border-color: var(--blue);
+      transform: translateX(4px);
+    }
+
+    .stage-node.active-step {
+      background: linear-gradient(90deg, rgba(0, 242, 254, 0.14), rgba(16, 22, 36, 0.95));
+      border-color: var(--cyan);
+      box-shadow: 0 0 22px rgba(0, 242, 254, 0.25);
+    }
+
+    .stage-node.error-step {
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.16), rgba(16, 22, 36, 0.95));
+      border-color: var(--red);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.3);
+    }
+
+    .stage-node.success-step {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(16, 22, 36, 0.95));
+      border-color: var(--green);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.25);
+    }
+
+    .stage-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .stage-node.active-step .stage-num {
+      background: var(--cyan);
+      color: #060913;
+    }
+
+    .stage-content {
+      flex: 1;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .stage-header h4 {
+      font-size: 0.94rem;
+      color: #fff;
+    }
+
+    .latency-badge {
+      font-size: 0.7rem;
+      font-family: 'Consolas', monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+
+    .stage-content p {
+      font-size: 0.81rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .packet-preview {
+      background: #070a12;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #38bdf8;
+      overflow-x: auto;
+      line-height: 1.45;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    .sim-dashboard {
+      background: #0b101d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-top: 12px;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .p-dot {
+      flex: 1;
+      height: 32px;
+      border-radius: 8px;
+      background: #141c2f;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.78rem;
+      color: var(--muted);
+      transition: all 0.3s;
+    }
+
+    .p-dot.filled {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--green);
+      color: #34d399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .p-dot.failed {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--red);
+      color: #fb7185;
+    }
+
+    /* Tab 4: Cirkit vs Physical Mapping */
+    .mapping-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .map-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      transition: all 0.2s;
+    }
+
+    .map-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .map-card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-chip {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">SS</div>
+      <div class="brand-text">
+        <h1>SmartSight AI · 2D Student Simulator &amp; System Explorer</h1>
+        <p>Clear Breakdown: Training Levels (Levels 1–3) vs. AI Sweep Classifications (C1–C4)</p>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('sim2d', this)">
+        🧒 1. 2D Student Cane Simulator
+      </button>
+      <button class="tab-btn" onclick="switchTab('assembly', this)">
+        🦯 2. Physical Cane Assembly
+      </button>
+      <button class="tab-btn" onclick="switchTab('journey', this)">
+        ⚡ 3. How a Sweep Travels (Packet Flow)
+      </button>
+      <button class="tab-btn" onclick="switchTab('cirkit', this)">
+        🔌 4. Cirkit Diagram Guide
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ==========================================
+         TAB 1: 2D STUDENT CANE SIMULATOR
+    =========================================== -->
+    <section id="tab-sim2d" class="tab-section active">
+
+      <!-- DUAL CONTROL PANEL: CLEAR SEPARATION BETWEEN LEVELS (1-3) AND AI CLASSES (C1-C4) -->
+      <div class="control-panel-dual">
+        <!-- Box A: Training Levels (Curriculum Stages) -->
+        <div class="ctrl-box">
+          <div class="ctrl-box-header">
+            <div class="ctrl-box-title">🎓 Step A: Choose Curriculum Training Level (Game Stage)</div>
+            <span class="status-pill" id="active-lvl-tag">Level 3 Active</span>
+          </div>
+          <div class="ctrl-box-sub">
+            <strong>Levels = Syllabus Stages</strong> the child progresses through after achieving <strong>5 consecutive successes + Teacher Approval</strong>:
+          </div>
+          <div class="level-pills-row">
+            <button class="lvl-btn" id="lvl-btn-1" onclick="selectTrainingLevel(1)">
+              <span class="badge-top" style="background:rgba(56,189,248,0.2); color:#38bdf8;">Stage 1</span>
+              <span class="title-main">Level 1: Hold &amp; Basic</span>
+              <span class="desc-mini">Checks posture &amp; basic IMU motion only (No laser distance needed)</span>
+            </button>
+            <button class="lvl-btn" id="lvl-btn-2" onclick="selectTrainingLevel(2)">
+              <span class="badge-top" style="background:rgba(56,189,248,0.2); color:#38bdf8;">Stage 2</span>
+              <span class="title-main">Level 2: Sweep Only</span>
+              <span class="desc-mini">Checks ML Sweep Class (Must be C1). Obstacle laser disabled</span>
+            </button>
+            <button class="lvl-btn active" id="lvl-btn-3" onclick="selectTrainingLevel(3)">
+              <span class="badge-top" style="background:rgba(0,242,254,0.25); color:var(--cyan);">Stage 3</span>
+              <span class="title-main">Level 3: Sweep + Dist</span>
+              <span class="desc-mini">Must achieve C1 Sweep AND stop 40–70cm from obstacle!</span>
+            </button>
+            <button class="lvl-btn" id="lvl-btn-4" onclick="selectTrainingLevel(4)">
+              <span class="badge-top" style="background:rgba(168,85,247,0.25); color:#d8b4fe;">Stage 4</span>
+              <span class="title-main">Final Assessment</span>
+              <span class="desc-mini">Combined test + plays prerecorded audio feedback on pass!</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Box B: AI Movement Classes (C1 - C4) -->
+        <div class="ctrl-box">
+          <div class="ctrl-box-header">
+            <div class="ctrl-box-title">🤖 Step B: Simulate How the Student Sweeps (AI Class C1–C4)</div>
+            <span class="status-pill" id="active-cls-tag" style="color:var(--green); border-color:var(--green);">C1 = Correct</span>
+          </div>
+          <div class="ctrl-box-sub">
+            <strong>C1–C4 = What the ESP32 AI detects</strong> every 2 seconds from the MPU-6050 sensor (<strong>C1 is Correct</strong>; <strong>C2, C3, C4 are Errors</strong> that trigger vibration):
+          </div>
+          <div class="class-pills-row">
+            <button class="cls-btn active-c1" id="cls-btn-C1" onclick="setStudentMode('C1')">
+              <span class="badge-top" style="background:rgba(16,185,129,0.25); color:#34d399;">✅ PASS CLASS</span>
+              <span class="title-main">C1: Target Sweep</span>
+              <span class="desc-mini">Correct! Full ±30° shoulder arc &amp; smooth speed</span>
+            </button>
+            <button class="cls-btn" id="cls-btn-C2" onclick="setStudentMode('C2')">
+              <span class="badge-top" style="background:rgba(245,158,11,0.25); color:#fbbf24;">❌ ERROR 1</span>
+              <span class="title-main">C2: Incomplete</span>
+              <span class="desc-mini">Wrong! Narrow ±11° arc (stops halfway) → Buzz!</span>
+            </button>
+            <button class="cls-btn" id="cls-btn-C3" onclick="setStudentMode('C3')">
+              <span class="badge-top" style="background:rgba(168,85,247,0.25); color:#d8b4fe;">❌ ERROR 2</span>
+              <span class="title-main">C3: Reversed</span>
+              <span class="desc-mini">Wrong! Swings opposite direction to cue → Buzz!</span>
+            </button>
+            <button class="cls-btn" id="cls-btn-C4" onclick="setStudentMode('C4')">
+              <span class="badge-top" style="background:rgba(244,63,94,0.25); color:#fb7185;">❌ ERROR 3</span>
+              <span class="title-main">C4: Irregular</span>
+              <span class="desc-mini">Wrong! Jerky speed &amp; lifts cane tip high → Buzz!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim2d-grid">
+        <!-- Left: 2D Animated Canvas of Student, Teacher, Cane & Obstacle -->
+        <div class="canvas-card">
+          <div class="card-header">
+            <div class="card-title" id="canvas-stage-title">🏫 Level 3 Station: Combined Sweep Pattern (MPU-6050) + Obstacle Distance (VL53L0X)</div>
+            <span class="status-pill" id="sim2d-mode-pill">AI Detecting: C1 — Target Sweep</span>
+          </div>
+
+          <div class="sim2d-stage-wrap">
+            <canvas id="studentSimCanvas" width="820" height="460"></canvas>
+
+            <div class="sim-controls-bar">
+              <div class="slider-group" id="obstacle-slider-wrap">
+                <span>🧱 Obstacle Distance: <strong id="obs-dist-label" style="color:var(--cyan);">55 cm</strong> (Target Band: 40–70 cm)</span>
+                <input type="range" id="obsSlider" min="20" max="110" value="55" oninput="updateObstacleDist(this.value)" />
+              </div>
+              <div class="btn-group">
+                <button class="action-btn primary" onclick="triggerTrialEvaluation()">
+                  🎯 Record 2-Second Trial &amp; Check Pass/Fail
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Sensor Telemetry, IMU Graph & Teacher Progression Gate -->
+        <div class="info-card">
+          <div class="card-header">
+            <div class="card-title">📊 Live ESP32 Sensor Telemetry &amp; Level Assessment</div>
+            <span class="status-pill" id="haptic-pill">Vibration Motor: OFF</span>
+          </div>
+
+          <div class="detail-box" style="margin-bottom:12px; padding:12px 14px; background:rgba(0,242,254,0.06); border-color:rgba(0,242,254,0.25);">
+            <div style="font-size:0.74rem; font-weight:800; color:var(--cyan); text-transform:uppercase;" id="rule-box-title">
+              📋 Current Level 3 Pass Rule:
+            </div>
+            <div style="font-size:0.81rem; color:#e2e8f0; margin-top:3px;" id="rule-box-desc">
+              Trial succeeds ONLY if <strong>AI Class == C1 (Target Sweep)</strong> AND <strong>VL53L0X Distance is between 40–70 cm</strong>. Get 5 in a row for Teacher Approval!
+            </div>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <div class="tele-label">ESP32 Edge ML Prediction</div>
+              <div class="tele-val" id="tele-class" style="color:var(--green);">C1_TARGET_SWEEP</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">VL53L0X Laser Distance</div>
+              <div class="tele-val" id="tele-dist" style="color:var(--cyan);">55.0 cm (IN BAND)</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">MPU-6050 Yaw Rate (gz)</div>
+              <div class="tele-val" id="tele-gz">+64.2 deg/s</div>
+            </div>
+            <div class="tele-box">
+              <div class="tele-label">Sweep Arc Angle</div>
+              <div class="tele-val" id="tele-angle">+28° (Full Shoulder Arc)</div>
+            </div>
+          </div>
+
+          <div class="detail-box" style="padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.76rem; font-weight:700; color:#fff;">📈 Real-Time MPU-6050 Gyroscope Waveform (50 Hz Sliding Window)</span>
+              <span style="font-size:0.7rem; color:var(--cyan);">Cyan: Yaw gz · Pink: Accel ay</span>
+            </div>
+            <canvas id="imuGraphCanvas" width="500" height="115"></canvas>
+          </div>
+
+          <!-- Live 5-Success Progression Rule Box -->
+          <div class="sim-dashboard" style="margin-top:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.83rem; font-weight:700; color:#fff;">👩‍🏫 Teacher Progression Gate (<code style="color:var(--cyan);">LRN-042</code>)</span>
+              <span class="status-pill" id="sim2d-level-badge">Current: Level 3</span>
+            </div>
+
+            <div class="progress-dots" id="sim2dStreakDots">
+              <div class="p-dot">Trial 1</div>
+              <div class="p-dot">Trial 2</div>
+              <div class="p-dot">Trial 3</div>
+              <div class="p-dot">Trial 4</div>
+              <div class="p-dot">Trial 5</div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid #1e293b;">
+              <div>
+                <div style="font-size:0.72rem; color:var(--muted);">Latest Trial Verdict:</div>
+                <div style="font-size:0.83rem; font-weight:700; color:var(--green);" id="sim2d-verdict-text">Click "Record 2-Second Trial" to test!</div>
+              </div>
+              <button class="action-btn" id="sim2d-approve-btn" style="opacity:0.4; pointer-events:none;" onclick="approveSim2DLevel()">
+                🎓 Teacher: Approve Next Level
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 2: PHYSICAL WHITE CANE ASSEMBLY
+    =========================================== -->
+    <section id="tab-assembly" class="tab-section">
+      <div class="hero-bar">
+        <div>
+          <h2>Physical White Cane Hardware Assembly</h2>
+          <p>Click any component on the cane or toggle Exploded View to see where your Cirkit parts are mounted on the white cane.</p>
+        </div>
+        <div class="btn-group">
+          <button class="action-btn" onclick="setExploded(true)">💥 Exploded View (Unassembled)</button>
+          <button class="action-btn primary" onclick="setExploded(false)">🔧 Snap All Onto Cane (Assembled)</button>
+          <button class="action-btn" onclick="toggleWires()">⚡ Toggle I²C &amp; Power Wires</button>
+        </div>
+      </div>
+
+      <div class="assembly-grid">
+        <!-- Left: Interactive Visual Cane -->
+        <div class="canvas-card">
+          <div class="card-header">
+            <div class="card-title">🦯 SmartSight AI Prototype Anatomy</div>
+            <span class="status-pill" id="view-mode-label">Mode: Assembled on Cane</span>
+          </div>
+
+          <div class="cane-stage">
+            <svg class="cane-svg" viewBox="0 0 750 540" id="caneSvg">
+              <defs>
+                <linearGradient id="caneShaftGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f8fafc" />
+                  <stop offset="50%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#cbd5e1" />
+                </linearGradient>
+                <linearGradient id="redTipGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ef4444" />
+                  <stop offset="50%" stop-color="#f87171" />
+                  <stop offset="100%" stop-color="#b91c1c" />
+                </linearGradient>
+              </defs>
+
+              <!-- Background Grid Lines -->
+              <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
+                <line x1="0" y1="90" x2="750" y2="90" />
+                <line x1="0" y1="180" x2="750" y2="180" />
+                <line x1="0" y1="270" x2="750" y2="270" />
+                <line x1="0" y1="360" x2="750" y2="360" />
+                <line x1="0" y1="450" x2="750" y2="450" />
+                <line x1="150" y1="0" x2="150" y2="540" />
+                <line x1="375" y1="0" x2="375" y2="540" />
+                <line x1="600" y1="0" x2="600" y2="540" />
+              </g>
+
+              <!-- Zone Labels on Left -->
+              <text x="24" y="85" fill="#64748b" font-size="11" font-weight="700">ZONE 1: HANDLE / GRIP (Top)</text>
+              <text x="24" y="215" fill="#64748b" font-size="11" font-weight="700">ZONE 2: UPPER SHAFT SMART BOX</text>
+              <text x="24" y="425" fill="#64748b" font-size="11" font-weight="700">ZONE 3: LOWER SHAFT &amp; TIP</text>
+
+              <!-- THE WHITE CANE -->
+              <g id="whiteCaneBase">
+                <path d="M 375 30 C 340 10, 340 50, 375 40" fill="none" stroke="#334155" stroke-width="4" />
+                <rect x="363" y="35" width="24" height="105" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                <line x1="365" y1="55" x2="385" y2="55" stroke="#0f172a" stroke-width="2" />
+                <line x1="365" y1="75" x2="385" y2="75" stroke="#0f172a" stroke-width="2" />
+                <line x1="365" y1="95" x2="385" y2="95" stroke="#0f172a" stroke-width="2" />
+                <line x1="365" y1="115" x2="385" y2="115" stroke="#0f172a" stroke-width="2" />
+                <rect x="368" y="140" width="14" height="230" fill="url(#caneShaftGrad)" />
+                <rect x="368" y="370" width="14" height="105" fill="url(#redTipGrad)" />
+                <circle cx="375" cy="485" r="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="3" />
+                <ellipse cx="375" cy="508" rx="45" ry="6" fill="rgba(0, 242, 254, 0.15)" />
+              </g>
+
+              <!-- WIRES OVERLAY -->
+              <g id="wiresLayer">
+                <path id="wire-motor" class="wire-path" d="M 375 95 C 430 95, 430 250, 395 250" stroke="#ec4899" />
+                <path id="wire-imu" class="wire-path" d="M 355 180 C 310 180, 310 220, 355 220" stroke="#00f2fe" />
+                <path id="wire-tof" class="wire-path" d="M 385 225 L 405 225 L 405 415 L 385 415" stroke="#38bdf8" />
+                <path id="wire-bat" class="wire-path" d="M 375 290 L 375 235" stroke="#f59e0b" />
+              </g>
+
+              <!-- 1. VIBRATION MOTOR -->
+              <g id="node-motor" class="comp-node" onclick="selectComponent('motor')" transform="translate(0,0)">
+                <circle class="comp-box" cx="375" cy="95" r="20" fill="#1e1b4b" stroke="#ec4899" stroke-width="2.5" />
+                <circle cx="375" cy="95" r="11" fill="#cbd5e1" />
+                <text x="375" y="99" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">VIB</text>
+                <rect x="415" y="77" width="175" height="34" rx="7" fill="rgba(16,22,36,0.9)" stroke="#ec4899" stroke-width="1.2" />
+                <text x="425" y="92" fill="#f472b6" font-size="11" font-weight="700">1. Coin Vibration Motor</text>
+                <text x="425" y="105" fill="#94a3b8" font-size="9.5">Inside Rubber Grip (Tactile Buzz)</text>
+              </g>
+
+              <!-- 2. MPU-6050 IMU -->
+              <g id="node-imu" class="comp-node" onclick="selectComponent('imu')" transform="translate(0,0)">
+                <rect class="comp-box" x="348" y="160" width="54" height="34" rx="6" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2" />
+                <rect x="367" y="170" width="16" height="14" fill="#0f172a" />
+                <text x="375" y="154" text-anchor="middle" fill="#93c5fd" font-size="9" font-weight="700">MPU-6050</text>
+                <rect x="135" y="160" width="195" height="36" rx="7" fill="rgba(16,22,36,0.9)" stroke="#60a5fa" stroke-width="1.2" />
+                <text x="145" y="175" fill="#60a5fa" font-size="11" font-weight="700">2. MPU-6050 6-Axis IMU</text>
+                <text x="145" y="189" fill="#94a3b8" font-size="9.5">Measures 3D Cane Sweep (50 Hz)</text>
+              </g>
+
+              <!-- 3. ESP32 DEVKIT -->
+              <g id="node-esp32" class="comp-node selected" onclick="selectComponent('esp32')" transform="translate(0,0)">
+                <rect class="comp-box" x="342" y="202" width="66" height="46" rx="7" fill="#0f172a" stroke="#00f2fe" stroke-width="2.5" />
+                <rect x="354" y="208" width="42" height="22" rx="3" fill="#334155" />
+                <text x="375" y="223" text-anchor="middle" fill="#00f2fe" font-size="10" font-weight="800">ESP32</text>
+                <text x="375" y="242" text-anchor="middle" fill="#94a3b8" font-size="8">Edge ML + WiFi</text>
+                <rect x="125" y="207" width="200" height="36" rx="7" fill="rgba(16,22,36,0.9)" stroke="#00f2fe" stroke-width="1.2" />
+                <text x="135" y="222" fill="#00f2fe" font-size="11" font-weight="700">3. ESP32 Microcontroller</text>
+                <text x="135" y="236" fill="#94a3b8" font-size="9.5">Runs C++ Decision Tree &amp; Wi-Fi</text>
+              </g>
+
+              <!-- 4. MOTOR DRIVER -->
+              <g id="node-driver" class="comp-node" onclick="selectComponent('driver')" transform="translate(0,0)">
+                <rect class="comp-box" x="352" y="254" width="46" height="28" rx="5" fill="#991b1b" stroke="#f87171" stroke-width="2" />
+                <rect x="366" y="261" width="18" height="14" fill="#111827" />
+                <rect x="418" y="250" width="205" height="36" rx="7" fill="rgba(16,22,36,0.9)" stroke="#f87171" stroke-width="1.2" />
+                <text x="428" y="265" fill="#f87171" font-size="11" font-weight="700">4. Motor Driver / MOSFET</text>
+                <text x="428" y="279" fill="#94a3b8" font-size="9.5">Red Board in Cirkit (Protects GPIO25)</text>
+              </g>
+
+              <!-- 5. BATTERY & REGULATOR -->
+              <g id="node-battery" class="comp-node" onclick="selectComponent('battery')" transform="translate(0,0)">
+                <rect class="comp-box" x="348" y="290" width="54" height="30" rx="6" fill="#78350f" stroke="#f59e0b" stroke-width="2" />
+                <text x="375" y="309" text-anchor="middle" fill="#fef3c7" font-size="9.5" font-weight="700">3.7V LiPo</text>
+                <rect x="135" y="287" width="195" height="36" rx="7" fill="rgba(16,22,36,0.9)" stroke="#f59e0b" stroke-width="1.2" />
+                <text x="145" y="302" fill="#fbbf24" font-size="11" font-weight="700">5. LiPo Battery + Charger</text>
+                <text x="145" y="316" fill="#94a3b8" font-size="9.5">Portable Power inside Upper Box</text>
+              </g>
+
+              <!-- 6. VL53L0X TOF LASER SENSOR -->
+              <g id="node-tof" class="comp-node" onclick="selectComponent('tof')" transform="translate(0,0)">
+                <rect class="comp-box" x="348" y="400" width="54" height="32" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="2.5" />
+                <circle cx="375" cy="416" r="6" fill="#000" stroke="#34d399" stroke-width="1.5" />
+                <polygon points="385,416 530,385 530,447" fill="rgba(16, 185, 129, 0.16)" stroke="#10b981" stroke-dasharray="4 4" />
+                <text x="475" y="419" fill="#34d399" font-size="10" font-weight="700">ToF Laser (20–100 cm)</text>
+                <rect x="115" y="398" width="215" height="38" rx="7" fill="rgba(16,22,36,0.9)" stroke="#10b981" stroke-width="1.2" />
+                <text x="125" y="413" fill="#34d399" font-size="11" font-weight="700">6. VL53L0X Time-of-Flight</text>
+                <text x="125" y="427" fill="#94a3b8" font-size="9.5">Mounted near Tip · Shares I²C Bus</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right: Component Inspector -->
+        <div class="info-card">
+          <div class="card-header">
+            <div class="card-title">🔍 Component &amp; Physical Placement Inspector</div>
+            <span class="status-pill">Click any part</span>
+          </div>
+
+          <div class="step-selector">
+            <button class="step-pill active" id="pill-esp32" onclick="selectComponent('esp32')">
+              <span>Brain</span>3. ESP32 Board
+            </button>
+            <button class="step-pill" id="pill-imu" onclick="selectComponent('imu')">
+              <span>Motion</span>2. MPU-6050 IMU
+            </button>
+            <button class="step-pill" id="pill-tof" onclick="selectComponent('tof')">
+              <span>Distance</span>6. VL53L0X ToF
+            </button>
+            <button class="step-pill" id="pill-motor" onclick="selectComponent('motor')">
+              <span>Haptic</span>1. Vibration Motor
+            </button>
+            <button class="step-pill" id="pill-driver" onclick="selectComponent('driver')">
+              <span>Protection</span>4. Motor Driver
+            </button>
+            <button class="step-pill" id="pill-battery" onclick="selectComponent('battery')">
+              <span>Power</span>5. Battery Pack
+            </button>
+          </div>
+
+          <div class="detail-box" id="comp-detail-box"></div>
+
+          <div class="detail-box" style="margin-bottom: 0;">
+            <span class="detail-tag" style="background: rgba(0,242,254,0.15); color: var(--cyan); border-color: rgba(0,242,254,0.3);">
+              💡 Ergonomic Weight Distribution
+            </span>
+            <p style="margin-top: 6px; margin-bottom: 0; font-size: 0.82rem;">
+              <strong>Heavy components at the top grip (Zones 1 &amp; 2):</strong> Keeping the ESP32, MPU-6050, Motor Driver, and Battery right below the handle keeps the cane's balance near the child's wrist.<br><br>
+              <strong>Featherweight VL53L0X near the tip (Zone 3):</strong> Connected via a slim 4-wire I²C cable routed down the shaft so the laser points forward at station obstacles.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: HOW A CANE SWEEP TRAVELS
+    =========================================== -->
+    <section id="tab-journey" class="tab-section">
+      <div class="hero-bar">
+        <div>
+          <h2>How a Cane Sweep Travels · End-to-End System Flow</h2>
+          <p>Inspired by <em>How a Request Travels</em> — trigger a simulated student sweep below and watch the data packet travel from the physical cane to Firebase &amp; the Teacher Dashboard!</p>
+        </div>
+        <div class="btn-group">
+          <button class="action-btn primary" onclick="runSimulation('C1')">
+            ✅ Simulate Good Sweep (C1 Target + 55cm)
+          </button>
+          <button class="action-btn danger" onclick="runSimulation('C2')">
+            ❌ Simulate Bad Sweep (C2 Incomplete Sweep)
+          </button>
+          <button class="action-btn" onclick="resetSimulation()">
+            🔄 Reset Counter
+          </button>
+        </div>
+      </div>
+
+      <div class="journey-layout">
+        <div class="canvas-card">
+          <div class="card-header">
+            <div class="card-title">⚡ Live Data Journey Pipeline (Click any stage to inspect packet)</div>
+            <span class="status-pill" id="sim-status-badge">Ready to Simulate</span>
+          </div>
+
+          <div class="pipeline-track" id="pipelineTrack">
+            <div class="stage-node active-step" id="stage-0" onclick="inspectStage(0)">
+              <div class="stage-num">1</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>Physical Cane Motion &amp; Optical Ranging (Perception Layer)</h4>
+                  <span class="latency-badge">t = 0 ms · 50 Hz</span>
+                </div>
+                <p>Child sweeps the white cane at the classroom station. <strong>MPU-6050</strong> samples 6-axis motion (ax, ay, az, gx, gy, gz) while <strong>VL53L0X</strong> fires an invisible 940nm laser pulse to measure obstacle distance.</p>
+              </div>
+            </div>
+
+            <div class="stage-node" id="stage-1" onclick="inspectStage(1)">
+              <div class="stage-num">2</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>Shared I²C Bus Acquisition &amp; Window Segmentation</h4>
+                  <span class="latency-badge">2000 ms window (100 samples)</span>
+                </div>
+                <p>Both sensors travel over the shared <strong>I²C bus (SDA: GPIO21, SCL: GPIO22)</strong> into the ESP32. Firmware subtracts stationary calibration offset, applies a low-pass filter, and slices a 2-second window.</p>
+              </div>
+            </div>
+
+            <div class="stage-node" id="stage-2" onclick="inspectStage(2)">
+              <div class="stage-num">3</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>On-Device Edge ML Classifier (ESP32 Local Inference)</h4>
+                  <span class="latency-badge">&lt; 5 ms inference</span>
+                </div>
+                <p>ESP32 extracts statistical features (mean, std, RMS, peak-to-peak, zero-crossing) and runs the embedded <strong>C++ Decision Tree classifier</strong> locally—zero cloud latency required!</p>
+              </div>
+            </div>
+
+            <div class="stage-node" id="stage-3" onclick="inspectStage(3)">
+              <div class="stage-num">4</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>Closed-Loop Decision &amp; Haptic Vibration Feedback</h4>
+                  <span class="latency-badge">GPIO 25 → Motor Driver</span>
+                </div>
+                <p>If classified as <strong>C2/C3/C4 (Error)</strong> or out-of-range distance: ESP32 pulses <code>GPIO 25</code> → <strong>Motor Driver</strong> → <strong>Vibration Motor buzzes</strong> the cane handle immediately and resets the streak counter to 0.</p>
+              </div>
+            </div>
+
+            <div class="stage-node" id="stage-4" onclick="inspectStage(4)">
+              <div class="stage-num">5</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>5-Consecutive-Success Progression Gate &amp; Local Queue</h4>
+                  <span class="latency-badge">Streak Counter: 0..5</span>
+                </div>
+                <p>If <strong>C1 (Target Sweep)</strong> + valid distance: increments <code>consecutive_success_count</code>. Once it hits <strong>5/5</strong>, level status changes to <code>AWAITING_TEACHER_APPROVAL</code>. Buffers locally if Wi-Fi drops.</p>
+              </div>
+            </div>
+
+            <div class="stage-node" id="stage-5" onclick="inspectStage(5)">
+              <div class="stage-num">6</div>
+              <div class="stage-content">
+                <div class="stage-header">
+                  <h4>Firebase Realtime DB Sync &amp; Teacher Dashboard Approval</h4>
+                  <span class="latency-badge">HTTPS REST / JSON</span>
+                </div>
+                <p>ESP32 sends compact JSON summary over Wi-Fi to <strong>Firebase Realtime Database</strong>. Teacher views live Chart.js dashboard and clicks <strong>"Approve Next Level"</strong> (human-in-the-loop safety).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="card-header">
+            <div class="card-title">📦 Live Data Packet &amp; State Inspector</div>
+            <span class="status-pill" id="stage-tag">Stage 1 Selected</span>
+          </div>
+
+          <div class="detail-box">
+            <h3 id="packet-title">Stage 1: Raw I²C Sensor Registers</h3>
+            <p id="packet-desc">Here is the exact data flowing inside the system at this step:</p>
+            <div class="packet-preview" id="packet-code"></div>
+          </div>
+
+          <div class="sim-dashboard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.85rem; font-weight:700; color:#fff;">👩‍🏫 Live Teacher Dashboard Preview (Learner: <code style="color:var(--cyan);">LRN-042</code>)</span>
+              <span class="status-pill" id="level-pill">Level 2: Sweeping Pattern</span>
+            </div>
+
+            <p style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
+              5-Consecutive-Success Progression Rule (1 failure resets counter to 0):
+            </p>
+
+            <div class="progress-dots" id="streakDots">
+              <div class="p-dot">1</div>
+              <div class="p-dot">2</div>
+              <div class="p-dot">3</div>
+              <div class="p-dot">4</div>
+              <div class="p-dot">5</div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid #1e293b;">
+              <div>
+                <div style="font-size:0.75rem; color:var(--muted);">Gate Status:</div>
+                <div style="font-size:0.9rem; font-weight:700; color:var(--amber);" id="gate-status-text">In Practice (0 / 5 consecutive)</div>
+              </div>
+              <button class="action-btn" id="teacher-approve-btn" style="opacity:0.4; pointer-events:none;" onclick="approveLevel()">
+                🎓 Teacher: Approve Level 3
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 4: CIRKIT DIAGRAM EXPLAINED
+    =========================================== -->
+    <section id="tab-cirkit" class="tab-section">
+      <div class="hero-bar">
+        <div>
+          <h2>Understanding Your Cirkit Designer Schematic</h2>
+          <p>Here is the exact translation of every block and colored wire in the Cirkit Designer screenshot you generated!</p>
+        </div>
+      </div>
+
+      <div class="mapping-grid">
+        <div class="map-card">
+          <h3><span class="color-chip" style="background:#1e293b; border:2px solid #00f2fe;"></span> 1. Left Black Board: ESP32 DevKit V1</h3>
+          <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+            <strong>What it is:</strong> The main microcontroller with built-in Wi-Fi.<br>
+            <strong>Where it goes:</strong> Inside the plastic project enclosure mounted just below the cane's rubber grip.<br>
+            <strong>What it does:</strong> Reads the two sensors via I²C, runs the trained Machine Learning classifier locally, triggers the vibration motor on bad sweeps, and pushes session summaries to Firebase.
+          </p>
+        </div>
+
+        <div class="map-card">
+          <h3><span class="color-chip" style="background:#1d4ed8; border:2px solid #60a5fa;"></span> 2. Top Blue Board: MPU-6050 (IMU)</h3>
+          <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+            <strong>What it is:</strong> 6-Axis Accelerometer + Gyroscope module.<br>
+            <strong>Where it goes:</strong> Fixed rigidly inside the upper cane box so it moves identically with the child's sweeping motion.<br>
+            <strong>Cirkit Wires:</strong> Shares the <strong>Pink &amp; Turquoise I²C wires (SDA &amp; SCL)</strong> and <strong>3.3V / GND</strong> with the VL53L0X sensor!
+          </p>
+        </div>
+
+        <div class="map-card">
+          <h3><span class="color-chip" style="background:#064e3b; border:2px solid #10b981;"></span> 3. Middle Black Board: VL53L0X (ToF Laser)</h3>
+          <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+            <strong>What it is:</strong> Time-of-Flight laser distance sensor (up to 2m range).<br>
+            <strong>Where it goes:</strong> Mounted near the <strong>lower cane tip</strong> facing forward toward the classroom obstacle.<br>
+            <strong>How it connects:</strong> Even though it looks close to the ESP32 in Cirkit, in real life you use a 4-wire cable (VCC, GND, SDA, SCL) running along the cane shaft from the top box down to the tip.
+          </p>
+        </div>
+
+        <div class="map-card">
+          <h3><span class="color-chip" style="background:#991b1b; border:2px solid #f87171;"></span> 4. Bottom Red Board + Grey Disc: Motor Driver &amp; Vibration Motor</h3>
+          <p style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+            <strong>What it is:</strong> SparkFun Dual Motor Driver IC (Red) driving the Coin Vibration Motor (Grey circle on the right).<br>
+            <strong>Why the Red Board is there:</strong> An ESP32 GPIO pin can only output ~12–20mA safely, while a vibration motor draws 60–100mA+. The red driver board acts as an electronic switch (just like a MOSFET transistor) so the motor gets full power without burning the ESP32!
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // TAB SWITCHING
+    // ==========================================
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btnEl.classList.add('active');
+    }
+
+    // ==========================================
+    // TAB 1: 2D STUDENT CANE-SWEEP ANIMATION
+    // ==========================================
+    const simCanvas = document.getElementById('studentSimCanvas');
+    const ctx = simCanvas.getContext('2d');
+    const graphCanvas = document.getElementById('imuGraphCanvas');
+    const gctx = graphCanvas.getContext('2d');
+
+    let currentTrainingLevel = 3; // 1, 2, 3, 4 (Final)
+    let studentMode = 'C1';       // C1 (Pass), C2, C3, C4 (Errors)
+    let obstacleDistCm = 55;      // Target band: 40 - 70 cm
+    let simTime = 0;
+    let buzzTimer = 0;
+    let wifiPackets = [];
+    let gzHistory = new Array(120).fill(0);
+    let ayHistory = new Array(120).fill(0);
+    let sim2dStreak = 0;
+
+    const LEVEL_CONFIG = {
+      1: {
+        short: "Level 1 Active",
+        badge: "Current: Level 1 (Cane Hold)",
+        stageTitle: "🏫 Level 1 Station: Cane Familiarisation & Basic Orientation (MPU-6050 Only)",
+        ruleTitle: "📋 Current Level 1 Pass Rule (Cane Familiarisation):",
+        ruleDesc: "Learner practices holding cane at proper tilt and basic steady motion (<strong>C1</strong>). <em>VL53L0X Obstacle Laser is turned OFF in Level 1!</em>",
+        useLaser: false,
+        nextLabel: "🎓 Teacher: Approve Level 2"
+      },
+      2: {
+        short: "Level 2 Active",
+        badge: "Current: Level 2 (Sweep Pattern)",
+        stageTitle: "🏫 Level 2 Station: Left-to-Right Sweeping Technique (MPU-6050 Edge ML Classifier)",
+        ruleTitle: "📋 Current Level 2 Pass Rule (Sweeping Pattern):",
+        ruleDesc: "ESP32 Edge ML classifies 2-second window into <strong>C1, C2, C3, or C4</strong>. Trial passes if <strong>AI Class == C1</strong> (5x in a row). <em>Laser distance not required yet!</em>",
+        useLaser: false,
+        nextLabel: "🎓 Teacher: Approve Level 3"
+      },
+      3: {
+        short: "Level 3 Active",
+        badge: "Current: Level 3 (Sweep + Distance)",
+        stageTitle: "🏫 Level 3 Station: Combined Sweep Pattern (MPU-6050) + Obstacle Distance (VL53L0X)",
+        ruleTitle: "📋 Current Level 3 Pass Rule (Combined Movement + Distance):",
+        ruleDesc: "Trial succeeds ONLY if <strong>AI Class == C1 (Target Sweep)</strong> AND <strong>VL53L0X Distance is inside 40–70 cm Target Band</strong>!",
+        useLaser: true,
+        nextLabel: "🎓 Teacher: Approve Final Assessment"
+      },
+      4: {
+        short: "Final Assessment",
+        badge: "Current: Final Assessment",
+        stageTitle: "🏫 Final Assessment: Supervised Combined Mastery Demo + Prerecorded Audio Feedback",
+        ruleTitle: "📋 Final Assessment Rule (All Sensors + Audio Completion):",
+        ruleDesc: "Must achieve <strong>5 consecutive C1 Sweeps + 40–70 cm Obstacle Distance</strong>. Plays prerecorded congratulatory audio on teacher device upon completion!",
+        useLaser: true,
+        nextLabel: "🏆 Teacher: Confirm Final Completion"
+      }
+    };
+
+    const MODE_META = {
+      C1: {
+        name: "C1 — Target Sweep (CORRECT)",
+        code: "C1_TARGET_SWEEP",
+        color: "#10b981",
+        tagText: "C1 = Correct Sweep",
+        desc: "Full left-to-right shoulder-width arc (±30°), smooth rhythm"
+      },
+      C2: {
+        name: "C2 — Incomplete Sweep (ERROR)",
+        code: "C2_INCOMPLETE_SWEEP",
+        color: "#f59e0b",
+        tagText: "C2 = Error (Too Narrow)",
+        desc: "Stops halfway (±11° arc) — leaves blind spots ahead!"
+      },
+      C3: {
+        name: "C3 — Reversed Direction (ERROR)",
+        code: "C3_REVERSED_DIRECTION",
+        color: "#a855f7",
+        tagText: "C3 = Error (Wrong Way)",
+        desc: "Opposite directional phase relative to station cue"
+      },
+      C4: {
+        name: "C4 — Irregular / Jerky (ERROR)",
+        code: "C4_IRREGULAR_SWEEP",
+        color: "#f43f5e",
+        tagText: "C4 = Error (Jerky/Lifted)",
+        desc: "Unstable speed, sudden pauses, erratic cane-tip elevation"
+      }
+    };
+
+    function selectTrainingLevel(lvl) {
+      currentTrainingLevel = lvl;
+      sim2dStreak = 0;
+
+      // Update level buttons
+      [1, 2, 3, 4].forEach(n => {
+        document.getElementById('lvl-btn-' + n).classList.toggle('active', n === lvl);
+      });
+
+      const cfg = LEVEL_CONFIG[lvl];
+      document.getElementById('active-lvl-tag').textContent = cfg.short;
+      document.getElementById('sim2d-level-badge').textContent = cfg.badge;
+      document.getElementById('canvas-stage-title').textContent = cfg.stageTitle;
+      document.getElementById('rule-box-title').textContent = cfg.ruleTitle;
+      document.getElementById('rule-box-desc').innerHTML = cfg.ruleDesc;
+      document.getElementById('sim2d-approve-btn').textContent = cfg.nextLabel;
+      document.getElementById('sim2d-approve-btn').style.opacity = "0.4";
+      document.getElementById('sim2d-approve-btn').style.pointerEvents = "none";
+
+      // Reset streak dots
+      document.querySelectorAll('#sim2dStreakDots .p-dot').forEach(d => d.classList.remove('filled', 'failed'));
+      document.getElementById('sim2d-verdict-text').textContent = `Switched to ${cfg.short} — Streak reset to 0/5`;
+      document.getElementById('sim2d-verdict-text').style.color = "#38bdf8";
+
+      // Show/dim obstacle slider depending on whether VL53L0X is active in this level
+      const sliderWrap = document.getElementById('obstacle-slider-wrap');
+      sliderWrap.style.opacity = cfg.useLaser ? "1" : "0.35";
+      updateObstacleDist(obstacleDistCm);
+    }
+
+    function setStudentMode(mode) {
+      studentMode = mode;
+      const meta = MODE_META[mode];
+
+      // Update class buttons styling
+      ['C1', 'C2', 'C3', 'C4'].forEach(c => {
+        const btn = document.getElementById('cls-btn-' + c);
+        btn.className = 'cls-btn';
+        if (c === mode) {
+          btn.classList.add('active-' + c.toLowerCase());
+        }
+      });
+
+      const clsTag = document.getElementById('active-cls-tag');
+      clsTag.textContent = meta.tagText;
+      clsTag.style.color = meta.color;
+      clsTag.style.borderColor = meta.color;
+
+      const pill = document.getElementById('sim2d-mode-pill');
+      pill.textContent = "AI Detecting: " + meta.name;
+      pill.style.color = meta.color;
+      pill.style.borderColor = meta.color;
+
+      const teleClass = document.getElementById('tele-class');
+      teleClass.textContent = meta.code;
+      teleClass.style.color = meta.color;
+
+      if (mode !== 'C1') {
+        buzzTimer = 45;
+      }
+    }
+
+    function updateObstacleDist(val) {
+      obstacleDistCm = parseFloat(val);
+      document.getElementById('obs-dist-label').textContent = obstacleDistCm + " cm";
+      const teleDist = document.getElementById('tele-dist');
+      const cfg = LEVEL_CONFIG[currentTrainingLevel];
+
+      if (!cfg.useLaser) {
+        teleDist.textContent = "DISABLED (Level " + currentTrainingLevel + ")";
+        teleDist.style.color = "#64748b";
+        return;
+      }
+
+      const inBand = obstacleDistCm >= 40 && obstacleDistCm <= 70;
+      teleDist.textContent = `${obstacleDistCm.toFixed(1)} cm (${inBand ? 'IN BAND' : 'OUT OF BAND!'})`;
+      teleDist.style.color = inBand ? '#00f2fe' : '#f43f5e';
+    }
+
+    function triggerTrialEvaluation() {
+      const cfg = LEVEL_CONFIG[currentTrainingLevel];
+      const inBand = obstacleDistCm >= 40 && obstacleDistCm <= 70;
+      const distOk = cfg.useLaser ? inBand : true;
+      const isSuccess = (studentMode === 'C1') && distOk;
+
+      // Spawn animated Wi-Fi JSON packet flying to Firebase cloud
+      wifiPackets.push({
+        x: 245,
+        y: 235,
+        tx: 700,
+        ty: 78,
+        progress: 0,
+        success: isSuccess
+      });
+
+      const verdictEl = document.getElementById('sim2d-verdict-text');
+      const approveBtn = document.getElementById('sim2d-approve-btn');
+
+      if (isSuccess) {
+        if (sim2dStreak < 5) sim2dStreak++;
+        verdictEl.textContent = `✅ Trial Passed (${ cfg.useLaser ? 'C1 + ' + obstacleDistCm + 'cm' : 'C1 Sweep' })! Streak: ${sim2dStreak}/5`;
+        verdictEl.style.color = "#10b981";
+      } else {
+        sim2dStreak = 0;
+        buzzTimer = 70;
+        let reason = studentMode !== 'C1'
+          ? `AI detected ${MODE_META[studentMode].code}`
+          : `Distance ${obstacleDistCm}cm outside 40–70cm target band`;
+        verdictEl.textContent = `❌ Failed (${reason}) → Handle Vibration Buzz & Streak Reset (0/5)`;
+        verdictEl.style.color = "#f43f5e";
+      }
+
+      const dots = document.querySelectorAll('#sim2dStreakDots .p-dot');
+      dots.forEach((d, idx) => {
+        d.classList.remove('filled', 'failed');
+        if (!isSuccess && idx === 0) {
+          d.classList.add('failed');
+        } else if (idx < sim2dStreak) {
+          d.classList.add('filled');
+        }
+      });
+
+      if (sim2dStreak >= 5) {
+        if (currentTrainingLevel === 4) {
+          verdictEl.textContent = "🔊 5/5 Final Assessment Passed! Playing Prerecorded Audio Feedback!";
+        } else {
+          verdictEl.textContent = `🎉 5/5 Consecutive Successes! Level ${currentTrainingLevel} Awaiting Teacher Approval`;
+        }
+        approveBtn.style.opacity = "1";
+        approveBtn.style.pointerEvents = "auto";
+        approveBtn.classList.add('primary');
+      } else {
+        approveBtn.style.opacity = "0.4";
+        approveBtn.style.pointerEvents = "none";
+      }
+    }
+
+    function approveSim2DLevel() {
+      if (currentTrainingLevel < 4) {
+        selectTrainingLevel(currentTrainingLevel + 1);
+        document.getElementById('sim2d-verdict-text').textContent = `🎓 Teacher Approved! Unlocked & Moved to Level ${currentTrainingLevel}`;
+        document.getElementById('sim2d-verdict-text').style.color = "#10b981";
+      } else {
+        document.getElementById('sim2d-level-badge').textContent = "🏆 ALL LEVELS COMPLETED!";
+        document.getElementById('sim2d-verdict-text').textContent = "🏆 Teacher Confirmed Final Assessment! Prerecorded Audio Played!";
+      }
+    }
+
+    function getSweepKinematics(t) {
+      let angleDeg = 0;
+      let gzDps = 0;
+      let ayG = 0;
+
+      if (studentMode === 'C1') {
+        angleDeg = 30 * Math.sin(t * 2.4);
+        gzDps = 30 * 2.4 * Math.cos(t * 2.4);
+        ayG = 0.65 * Math.sin(t * 2.4);
+      } else if (studentMode === 'C2') {
+        angleDeg = 11 * Math.sin(t * 2.4) - 10;
+        gzDps = 11 * 2.4 * Math.cos(t * 2.4);
+        ayG = 0.22 * Math.sin(t * 2.4);
+      } else if (studentMode === 'C3') {
+        angleDeg = -28 * Math.sin(t * 2.4);
+        gzDps = -28 * 2.4 * Math.cos(t * 2.4);
+        ayG = -0.60 * Math.sin(t * 2.4);
+      } else if (studentMode === 'C4') {
+        angleDeg = 20 * Math.sin(t * 3.5) + 12 * Math.cos(t * 9.2) + 5 * Math.sin(t * 17.0);
+        gzDps = 70 * Math.cos(t * 3.5) - 95 * Math.sin(t * 9.2);
+        ayG = 0.85 * Math.cos(t * 8.0);
+      }
+      return { angleDeg, gzDps, ayG };
+    }
+
+    function drawStudentSimulation() {
+      simTime += 0.025;
+      const { angleDeg, gzDps, ayG } = getSweepKinematics(simTime);
+      const cfg = LEVEL_CONFIG[currentTrainingLevel];
+
+      if (Math.floor(simTime * 40) % 4 === 0) {
+        document.getElementById('tele-gz').textContent = (gzDps >= 0 ? "+" : "") + gzDps.toFixed(1) + " deg/s";
+        document.getElementById('tele-angle').textContent = (angleDeg >= 0 ? "+" : "") + angleDeg.toFixed(0) + "°";
+      }
+
+      gzHistory.push(gzDps);
+      if (gzHistory.length > 120) gzHistory.shift();
+      ayHistory.push(ayG * 80);
+      if (ayHistory.length > 120) ayHistory.shift();
+
+      const inBand = obstacleDistCm >= 40 && obstacleDistCm <= 70;
+      const distError = cfg.useLaser && !inBand;
+      const hasError = (studentMode !== 'C1') || distError;
+
+      if (hasError && Math.floor(simTime * 20) % 25 === 0) {
+        buzzTimer = 18;
+      }
+      if (buzzTimer > 0) buzzTimer--;
+
+      const hapticPill = document.getElementById('haptic-pill');
+      if (buzzTimer > 0) {
+        hapticPill.textContent = "🔔 Vibration Motor: BUZZING (Error Alert!)";
+        hapticPill.style.background = "rgba(244, 63, 94, 0.25)";
+        hapticPill.style.color = "#fb7185";
+        hapticPill.style.borderColor = "#f43f5e";
+      } else {
+        hapticPill.textContent = "Vibration Motor: OFF (Good)";
+        hapticPill.style.background = "rgba(0, 242, 254, 0.12)";
+        hapticPill.style.color = "#00f2fe";
+        hapticPill.style.borderColor = "rgba(0, 242, 254, 0.3)";
+      }
+
+      ctx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+
+      // 1. Background Grid & Classroom Floor
+      ctx.strokeStyle = "rgba(255,255,255,0.03)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < simCanvas.width; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, simCanvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < simCanvas.height; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(simCanvas.width, y); ctx.stroke();
+      }
+
+      const floorY = 390;
+      ctx.fillStyle = "#0e1729";
+      ctx.fillRect(0, floorY, simCanvas.width, simCanvas.height - floorY);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(simCanvas.width, floorY); ctx.stroke();
+
+      const tipBaseX = 330;
+      const scalePxPerCm = 3.2;
+
+      // 2. If Level 3 or 4 (Laser Distance Active), draw Target Band & Obstacle
+      const obsX = tipBaseX + obstacleDistCm * scalePxPerCm;
+      const obsW = 52;
+      const obsH = 95;
+
+      if (cfg.useLaser) {
+        const bandStartPx = tipBaseX + 40 * scalePxPerCm;
+        const bandEndPx = tipBaseX + 70 * scalePxPerCm;
+
+        ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+        ctx.fillRect(bandStartPx, floorY - 8, bandEndPx - bandStartPx, 16);
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bandStartPx, floorY - 8, bandEndPx - bandStartPx, 16);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 11px Inter, sans-serif";
+        ctx.fillText("TARGET DISTANCE BAND (40–70 cm)", bandStartPx + 4, floorY + 26);
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px Consolas, monospace";
+        for (let cm = 20; cm <= 110; cm += 20) {
+          let tx = tipBaseX + cm * scalePxPerCm;
+          ctx.beginPath();
+          ctx.moveTo(tx, floorY);
+          ctx.lineTo(tx, floorY + 8);
+          ctx.strokeStyle = "#475569";
+          ctx.stroke();
+          ctx.fillText(cm + "cm", tx - 12, floorY + 42);
+        }
+
+        // Draw Active Obstacle
+        ctx.fillStyle = inBand ? "rgba(16, 185, 129, 0.22)" : "rgba(244, 63, 94, 0.22)";
+        ctx.strokeStyle = inBand ? "#10b981" : "#f43f5e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(obsX, floorY - obsH, obsW, obsH, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 11px Inter, sans-serif";
+        ctx.fillText("SOFT", obsX + 11, floorY - obsH + 28);
+        ctx.fillText("TARGET", obsX + 5, floorY - obsH + 44);
+        ctx.fillStyle = inBand ? "#34d399" : "#fb7185";
+        ctx.font = "bold 12px Consolas, monospace";
+        ctx.fillText(obstacleDistCm + " cm", obsX + 6, floorY - obsH - 10);
+      } else {
+        // Level 1 & 2: Stationary Sweep Practice Mat (No Obstacle Required)
+        ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+        ctx.fillRect(tipBaseX - 40, floorY - 6, 120, 12);
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 11px Inter, sans-serif";
+        ctx.fillText(`LEVEL ${currentTrainingLevel}: STATIONARY SWEEP PRACTICE MAT (Obstacle Laser Not Used Yet)`, tipBaseX - 40, floorY + 28);
+      }
+
+      // 3. Draw Student (Aged 5-8 Learner)
+      const studentX = 145;
+      const hipY = 300;
+      const shoulderY = 210;
+      const headY = 160;
+
+      // Legs
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(studentX - 10, hipY); ctx.lineTo(studentX - 18, floorY - 4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(studentX + 10, hipY); ctx.lineTo(studentX + 18, floorY - 4); ctx.stroke();
+
+      // Shoes
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.roundRect(studentX - 26, floorY - 12, 24, 12, 5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(studentX + 10, floorY - 12, 24, 12, 5); ctx.fill();
+
+      // Torso
+      ctx.fillStyle = "#3b82f6";
+      ctx.beginPath();
+      ctx.roundRect(studentX - 24, shoulderY - 8, 48, 98, 14);
+      ctx.fill();
+
+      // Badge on Student
+      ctx.fillStyle = "#93c5fd";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillText(`Learner LRN-042 (Level ${currentTrainingLevel})`, studentX - 55, headY - 36);
+
+      // Head
+      ctx.fillStyle = "#fcd34d";
+      ctx.beginPath();
+      ctx.arc(studentX, headY, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dark glasses
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(studentX + 4, headY - 7, 18, 9);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(studentX - 8, headY - 4); ctx.lineTo(studentX + 6, headY - 4); ctx.stroke();
+
+      // Smile
+      ctx.beginPath();
+      ctx.arc(studentX + 10, headY + 7, 5, 0.1, Math.PI - 0.3);
+      ctx.stroke();
+
+      // 4. Arm & Hand Holding Cane
+      const sweepOffsetPx = (angleDeg / 30) * 34;
+      const jitterX = buzzTimer > 0 ? (Math.random() - 0.5) * 5 : 0;
+      const jitterY = buzzTimer > 0 ? (Math.random() - 0.5) * 5 : 0;
+
+      const handX = studentX + 58 + sweepOffsetPx * 0.22 + jitterX;
+      const handY = shoulderY + 38 + jitterY;
+
+      ctx.strokeStyle = "#60a5fa";
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(studentX + 8, shoulderY + 6);
+      ctx.lineTo(studentX + 32, shoulderY + 34);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fcd34d";
+      ctx.beginPath();
+      ctx.arc(handX, handY, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. White Cane
+      const irregularLift = (studentMode === 'C4') ? Math.abs(Math.sin(simTime * 9)) * 28 : 0;
+      const caneTipX = tipBaseX + sweepOffsetPx;
+      const caneTipY = floorY - 6 - irregularLift;
+
+      const gripEndX = handX + (caneTipX - handX) * 0.22;
+      const gripEndY = handY + (caneTipY - handY) * 0.22;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(handX - 6, handY - 8);
+      ctx.lineTo(gripEndX, gripEndY);
+      ctx.stroke();
+
+      if (buzzTimer > 0) {
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(handX, handY, 16 + (buzzTimer % 6) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fb7185";
+        ctx.font = "bold 12px Inter, sans-serif";
+        ctx.fillText("📳 BZZT! (Fix Sweep!)", handX - 35, handY - 24);
+      }
+
+      const redStartX = handX + (caneTipX - handX) * 0.75;
+      const redStartY = handY + (caneTipY - handY) * 0.75;
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(gripEndX, gripEndY);
+      ctx.lineTo(redStartX, redStartY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(redStartX, redStartY);
+      ctx.lineTo(caneTipX, caneTipY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(caneTipX, caneTipY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 6. Mounted Hardware Boxes on Cane
+      const box1X = handX + (caneTipX - handX) * 0.28;
+      const box1Y = handY + (caneTipY - handY) * 0.28;
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#00f2fe";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(box1X - 14, box1Y - 12, 28, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#00f2fe";
+      ctx.font = "bold 8px Consolas, monospace";
+      ctx.fillText("ESP32", box1X - 11, box1Y + 2);
+
+      const tofX = handX + (caneTipX - handX) * 0.82;
+      const tofY = handY + (caneTipY - handY) * 0.82;
+      ctx.fillStyle = cfg.useLaser ? "#064e3b" : "#1e293b";
+      ctx.strokeStyle = cfg.useLaser ? "#10b981" : "#64748b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(tofX - 8, tofY - 8, 16, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 7. Draw Laser Beam ONLY if Level 3 or Final Assessment
+      if (cfg.useLaser) {
+        const beamColor = inBand ? "rgba(16, 185, 129, 0.32)" : "rgba(244, 63, 94, 0.32)";
+        ctx.fillStyle = beamColor;
+        ctx.beginPath();
+        ctx.moveTo(tofX + 6, tofY);
+        ctx.lineTo(obsX, tofY - 18);
+        ctx.lineTo(obsX, tofY + 18);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = inBand ? "#10b981" : "#f43f5e";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tofX + 6, tofY);
+        ctx.lineTo(obsX, tofY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = inBand ? "#34d399" : "#fb7185";
+        ctx.beginPath();
+        ctx.arc(obsX, tofY, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 8. TOP-DOWN SWEEP ARC INSET
+      const insetX = 320;
+      const insetY = 18;
+      const insetW = 255;
+      const insetH = 148;
+
+      ctx.fillStyle = "rgba(13, 20, 36, 0.92)";
+      ctx.strokeStyle = "#253352";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(insetX, insetY, insetW, insetH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillText("🧭 Top-Down View: AI Class " + studentMode, insetX + 14, insetY + 20);
+
+      const pivotX = insetX + 42;
+      const pivotY = insetY + 86;
+      const caneLenInset = 135;
+
+      ctx.fillStyle = "rgba(16, 185, 129, 0.10)";
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.arc(pivotX, pivotY, caneLenInset, -30 * Math.PI / 180, 30 * Math.PI / 180);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.45)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, caneLenInset, -30 * Math.PI / 180, 30 * Math.PI / 180);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#3b82f6";
+      ctx.beginPath();
+      ctx.roundRect(pivotX - 12, pivotY - 18, 16, 36, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fcd34d";
+      ctx.beginPath();
+      ctx.arc(pivotX - 4, pivotY, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rad = (angleDeg * Math.PI) / 180;
+      const tipInsetX = pivotX + Math.cos(rad) * caneLenInset;
+      const tipInsetY = pivotY + Math.sin(rad) * caneLenInset;
+
+      ctx.strokeStyle = MODE_META[studentMode].color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(tipInsetX, tipInsetY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(tipInsetX, tipInsetY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = MODE_META[studentMode].color;
+      ctx.font = "bold 10px Consolas, monospace";
+      ctx.fillText(MODE_META[studentMode].desc, insetX + 12, insetY + 136);
+
+      // 9. Cloud & Teacher Dashboard Card
+      const cloudX = 595;
+      const cloudY = 18;
+      ctx.fillStyle = "rgba(13, 20, 36, 0.92)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cloudX, cloudY, 205, 118, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillText("☁️ Firebase + Teacher UI", cloudX + 14, cloudY + 22);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px Consolas, monospace";
+      ctx.fillText(`Stage : ${cfg.short}`, cloudX + 14, cloudY + 42);
+      ctx.fillText(`AI Cls: ${MODE_META[studentMode].code}`, cloudX + 14, cloudY + 58);
+      ctx.fillText(`Laser : ${cfg.useLaser ? obstacleDistCm + ' cm' : 'OFF (Lvl ' + currentTrainingLevel + ')'}`, cloudX + 14, cloudY + 74);
+      ctx.fillText(`Streak: ${sim2dStreak} / 5 consecutive`, cloudX + 14, cloudY + 90);
+      ctx.fillStyle = sim2dStreak >= 5 ? "#10b981" : "#f59e0b";
+      ctx.fillText(sim2dStreak >= 5 ? "Gate  : AWAITING TEACHER" : "Gate  : IN PRACTICE", cloudX + 14, cloudY + 106);
+
+      // 10. Animated Wi-Fi Packets
+      for (let i = wifiPackets.length - 1; i >= 0; i--) {
+        let p = wifiPackets[i];
+        p.progress += 0.03;
+        let cx = p.x + (p.tx - p.x) * p.progress;
+        let cy = p.y + (p.ty - p.y) * p.progress - Math.sin(p.progress * Math.PI) * 45;
+
+        ctx.fillStyle = p.success ? "#10b981" : "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 9px Consolas, monospace";
+        ctx.fillText("JSON", cx - 12, cy - 10);
+
+        if (p.progress >= 1) {
+          wifiPackets.splice(i, 1);
+        }
+      }
+
+      drawImuWaveform();
+      requestAnimationFrame(drawStudentSimulation);
+    }
+
+    function drawImuWaveform() {
+      gctx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+
+      const midY = graphCanvas.height / 2;
+      gctx.strokeStyle = "#1e293b";
+      gctx.lineWidth = 1;
+      gctx.beginPath();
+      gctx.moveTo(0, midY);
+      gctx.lineTo(graphCanvas.width, midY);
+      gctx.stroke();
+
+      gctx.strokeStyle = "#00f2fe";
+      gctx.lineWidth = 2;
+      gctx.beginPath();
+      for (let i = 0; i < gzHistory.length; i++) {
+        let x = (i / (gzHistory.length - 1)) * graphCanvas.width;
+        let y = midY - (gzHistory[i] / 140) * (midY - 12);
+        if (i === 0) gctx.moveTo(x, y);
+        else gctx.lineTo(x, y);
+      }
+      gctx.stroke();
+
+      gctx.strokeStyle = "#ec4899";
+      gctx.lineWidth = 1.5;
+      gctx.beginPath();
+      for (let i = 0; i < ayHistory.length; i++) {
+        let x = (i / (ayHistory.length - 1)) * graphCanvas.width;
+        let y = midY - (ayHistory[i] / 140) * (midY - 12);
+        if (i === 0) gctx.moveTo(x, y);
+        else gctx.lineTo(x, y);
+      }
+      gctx.stroke();
+    }
+
+    requestAnimationFrame(drawStudentSimulation);
+
+    // ==========================================
+    // TAB 2: COMPONENT DATA & EXPLODED VIEW
+    // ==========================================
+    const COMPONENT_INFO = {
+      esp32: {
+        tag: "Main Controller · Zone 2 (Upper Shaft Box)",
+        title: "3. ESP32 DevKit V1 Microcontroller",
+        desc: "The central brain of SmartSight AI. Mounted inside a compact enclosure right below the handle so the cane remains balanced. It samples the sensors at 50 Hz, performs 2-second window feature extraction, executes the C++ Decision Tree classifier locally, and syncs session JSON records to Firebase via Wi-Fi.",
+        pins: [
+          { color: "#ef4444", pin: "3V3", target: "MPU-6050 VCC & VL53L0X VIN", role: "3.3V Regulated Power Rail" },
+          { color: "#64748b", pin: "GND", target: "All Modules Common GND", role: "Shared Electrical Ground" },
+          { color: "#00f2fe", pin: "GPIO 21 (SDA)", target: "MPU-6050 SDA + VL53L0X SDA", role: "Shared I²C Data Line" },
+          { color: "#f472b6", pin: "GPIO 22 (SCL)", target: "MPU-6050 SCL + VL53L0X SCL", role: "Shared I²C Clock Line" },
+          { color: "#10b981", pin: "GPIO 25", target: "Motor Driver PWM / MOSFET Gate", role: "Triggers Haptic Vibration Alert" }
+        ]
+      },
+      imu: {
+        tag: "Motion Sensor · Zone 2 (Upper Shaft Box)",
+        title: "2. MPU-6050 6-Axis IMU (Accelerometer + Gyroscope)",
+        desc: "Captures 3-axis linear acceleration (ax, ay, az) and 3-axis angular velocity (gx, gy, gz) at 50 Hz. Used to classify the child's sweeping movement into C1 (Target Sweep), C2 (Incomplete), C3 (Reversed), or C4 (Irregular). Must be mounted rigidly inside the upper shaft box so its axes align with the cane!",
+        pins: [
+          { color: "#ef4444", pin: "VCC", target: "ESP32 3V3", role: "3.3V Power Supply" },
+          { color: "#64748b", pin: "GND", target: "ESP32 GND", role: "Common Ground" },
+          { color: "#00f2fe", pin: "SDA", target: "ESP32 GPIO 21", role: "I²C Data (Address 0x68)" },
+          { color: "#f472b6", pin: "SCL", target: "ESP32 GPIO 22", role: "I²C Clock" }
+        ]
+      },
+      tof: {
+        tag: "Distance Sensor · Zone 3 (Lower Cane Shaft near Tip)",
+        title: "6. VL53L0X Time-of-Flight Laser Ranging Sensor",
+        desc: "Measures exact distance (in cm/mm) to the classroom practice target using an eye-safe 940nm laser. Mounted near the bottom tip of the cane facing forward, connected back to the upper ESP32 box via a 4-core cable strapped neatly along the white cane shaft.",
+        pins: [
+          { color: "#ef4444", pin: "VIN / VCC", target: "ESP32 3V3", role: "3.3V Power Supply" },
+          { color: "#64748b", pin: "GND", target: "ESP32 GND", role: "Common Ground" },
+          { color: "#00f2fe", pin: "SDA", target: "ESP32 GPIO 21", role: "Shared I²C Data (Address 0x29)" },
+          { color: "#f472b6", pin: "SCL", target: "ESP32 GPIO 22", role: "Shared I²C Clock" }
+        ]
+      },
+      motor: {
+        tag: "Haptic Actuator · Zone 1 (Embedded in Rubber Grip)",
+        title: "1. Coin Vibration Motor (Corrective Tactile Feedback)",
+        desc: "Placed directly against or inside the rubber handle grip where the child's palm holds the cane. When the Edge ML classifier detects an incomplete (C2), reversed (C3), or irregular (C4) sweep, it gives a gentle, immediate tactile pulse (< 20ms latency) without needing Wi-Fi.",
+        pins: [
+          { color: "#a855f7", pin: "Motor + (Red)", target: "Driver Out 1 / VCC", role: "Positive Motor Drive" },
+          { color: "#3b82f6", pin: "Motor - (Blue)", target: "Driver Out 2 / MOSFET Drain", role: "Switched Ground Return" }
+        ]
+      },
+      driver: {
+        tag: "Protection Stage · Zone 2 (Upper Shaft Box)",
+        title: "4. Motor Driver / MOSFET Switching Stage (Red Board in Cirkit)",
+        desc: "Protects the ESP32! Never connect a motor directly to an ESP32 GPIO pin. In your Cirkit diagram, the red TB6612FNG Motor Driver (or a discrete MOSFET + flyback diode) takes a tiny signal from ESP32 GPIO 25 and safely switches the higher current needed to spin the vibration motor.",
+        pins: [
+          { color: "#10b981", pin: "PWMA / IN1 (Gate)", target: "ESP32 GPIO 25", role: "Low-current Control Signal" },
+          { color: "#facc15", pin: "VM / VCC", target: "3.3V / 5V Battery Rail", role: "Motor Power Supply" },
+          { color: "#a855f7", pin: "A01 & A02", target: "Vibration Motor + / -", role: "High-current Output to Motor" }
+        ]
+      },
+      battery: {
+        tag: "Portable Power · Zone 2 (Upper Shaft Box)",
+        title: "5. 3.7V LiPo Battery & Charging/Regulator Module",
+        desc: "Makes the white cane completely wireless during classroom practice stations. Sits inside the upper enclosure alongside the ESP32 to keep weight near the grip.",
+        pins: [
+          { color: "#f59e0b", pin: "VOUT (5V / 3.3V)", target: "ESP32 VIN / 3V3 Rail", role: "Regulated System Power" },
+          { color: "#64748b", pin: "GND", target: "ESP32 GND", role: "Common Ground" }
+        ]
+      }
+    };
+
+    function selectComponent(key) {
+      document.querySelectorAll('.comp-node').forEach(n => n.classList.remove('selected'));
+      document.querySelectorAll('.step-pill').forEach(p => p.classList.remove('active'));
+
+      const node = document.getElementById('node-' + key);
+      const pill = document.getElementById('pill-' + key);
+      if (node) node.classList.add('selected');
+      if (pill) pill.classList.add('active');
+
+      const info = COMPONENT_INFO[key];
+      const box = document.getElementById('comp-detail-box');
+      let rows = info.pins.map(p => `
+        <tr>
+          <td><span class="wire-dot" style="background:${p.color}"></span><strong>${p.pin}</strong></td>
+          <td>${p.target}</td>
+          <td>${p.role}</td>
+        </tr>
+      `).join('');
+
+      box.innerHTML = `
+        <span class="detail-tag">${info.tag}</span>
+        <h3>${info.title}</h3>
+        <p>${info.desc}</p>
+        <table class="pin-table">
+          <thead>
+            <tr><th>Pin</th><th>Connects To</th><th>Function</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function setExploded(explode) {
+      const label = document.getElementById('view-mode-label');
+      if (explode) {
+        label.textContent = "Mode: Exploded View (Parts Separated)";
+        document.getElementById('node-motor').setAttribute('transform', 'translate(135, -15)');
+        document.getElementById('node-imu').setAttribute('transform', 'translate(-140, -10)');
+        document.getElementById('node-esp32').setAttribute('transform', 'translate(-150, 0)');
+        document.getElementById('node-driver').setAttribute('transform', 'translate(145, 5)');
+        document.getElementById('node-battery').setAttribute('transform', 'translate(-140, 20)');
+        document.getElementById('node-tof').setAttribute('transform', 'translate(-140, 0)');
+      } else {
+        label.textContent = "Mode: Assembled on Cane";
+        ['motor', 'imu', 'esp32', 'driver', 'battery', 'tof'].forEach(k => {
+          document.getElementById('node-' + k).setAttribute('transform', 'translate(0, 0)');
+        });
+      }
+    }
+
+    let wiresVisible = true;
+    function toggleWires() {
+      wiresVisible = !wiresVisible;
+      document.getElementById('wiresLayer').style.opacity = wiresVisible ? '1' : '0.08';
+    }
+
+    selectComponent('esp32');
+
+    // ==========================================
+    // TAB 3: LIVE SWEEP JOURNEY SIMULATION
+    // ==========================================
+    let streakCount = 0;
+    let lastSimType = 'C1';
+
+    const STAGE_PACKETS = {
+      C1: [
+        {
+          title: "Stage 1: Physical Sweep & Raw Sensor Capture",
+          desc: "MPU-6050 records smooth left-to-right arc at 50 Hz; VL53L0X measures obstacle in target band (40–70 cm).",
+          code: `// Raw I2C Sensor Sample (t = 1420 ms)
+MPU6050_Addr: 0x68 | ax: +0.42g, ay: +0.81g, az: +0.97g
+                   | gx: +12.4 dps, gy: -3.1 dps, gz: +68.5 dps
+VL53L0X_Addr: 0x29 | range_mm: 552 mm (55.2 cm) [VALID]`
+        },
+        {
+          title: "Stage 2: Calibrated 2-Second Sliding Window (100 Samples)",
+          desc: "Stationary neutral offset subtracted; 6Hz low-pass Butterworth filter removes hand tremor noise.",
+          code: `Window_ID: #W-104 (100 samples @ 50Hz = 2.0s)
+Offset_Calibrated: true
+Extracted_Features (24-dim vector):
+  gz_rms: 64.2 dps | gz_peak_to_peak: 138.4 dps
+  ay_std: 0.38 g   | zero_crossings_gz: 2 (Full smooth sweep)`
+        },
+        {
+          title: "Stage 3: Edge ML Decision Tree Classifier on ESP32",
+          desc: "Translated C++ Decision Tree executes in 1.8 milliseconds directly in ESP32 SRAM.",
+          code: `// Embedded C++ Classifier Output
+predicted_class = "C1_TARGET_SWEEP";
+confidence_score = 0.94;
+inference_latency_us = 1840; // 1.84 ms
+model_version = "dt_v1.2_esp32";`
+        },
+        {
+          title: "Stage 4: Closed-Loop Assessment & Haptic Control",
+          desc: "Movement is C1 AND distance (55.2 cm) is inside station target band [40..70 cm]. Vibration motor stays OFF!",
+          code: `movement_ok = (predicted_class == "C1_TARGET_SWEEP"); // true
+distance_ok = (dist_cm >= 40.0 && dist_cm <= 70.0);    // true (55.2 cm)
+trial_success = movement_ok && distance_ok;            // TRUE
+GPIO25_Vibration_PWM = 0; // No corrective buzz needed`
+        },
+        {
+          title: "Stage 5: 5-Consecutive-Success Gate Logic",
+          desc: "Consecutive counter increments! If counter reaches 5, level locks and awaits Teacher Approval.",
+          code: `consecutive_success_count = ${streakCount}; // Incremented!
+if (consecutive_success_count >= 5) {
+  level_status = "AWAITING_TEACHER_APPROVAL";
+} else {
+  level_status = "IN_PROGRESS";
+}`
+        },
+        {
+          title: "Stage 6: HTTPS JSON Payload Sent to Firebase Realtime DB",
+          desc: "Compact session summary pushed to /sessions/LRN-042/trials. Teacher dashboard updates in real time.",
+          code: `PUT https://smartsight-ai-default-rtdb.firebaseio.com/trials/T-209.json
+{
+  "learner_code": "LRN-042",
+  "level_id": 2,
+  "predicted_class": "C1_TARGET_SWEEP",
+  "sensor_distance_cm": 55.2,
+  "trial_success": true,
+  "consecutive_success_count": ${streakCount},
+  "level_status": "${streakCount >= 5 ? 'AWAITING_TEACHER_APPROVAL' : 'IN_PROGRESS'}"
+}`
+        }
+      ],
+      C2: [
+        {
+          title: "Stage 1: Physical Sweep & Raw Sensor Capture (Error Case)",
+          desc: "Child stops the cane sweep halfway (narrow arc) and stands too far/close to obstacle.",
+          code: `// Raw I2C Sensor Sample (t = 1420 ms)
+MPU6050_Addr: 0x68 | ax: +0.15g, ay: +0.22g, az: +0.98g
+                   | gx: +4.1 dps, gy: -1.0 dps, gz: +21.3 dps (Weak arc!)
+VL53L0X_Addr: 0x29 | range_mm: 920 mm (92.0 cm) [OUT OF TARGET BAND]`
+        },
+        {
+          title: "Stage 2: Calibrated 2-Second Window & Feature Extraction",
+          desc: "Peak-to-peak yaw angular velocity (gz) is too small, showing an incomplete lateral sweep.",
+          code: `Window_ID: #W-105 (100 samples @ 50Hz = 2.0s)
+Extracted_Features:
+  gz_rms: 18.5 dps | gz_peak_to_peak: 39.2 dps (Below 95 dps threshold!)
+  ay_std: 0.11 g   | zero_crossings_gz: 1`
+        },
+        {
+          title: "Stage 3: Edge ML Decision Tree Classifier on ESP32",
+          desc: "On-device Decision Tree detects C2_INCOMPLETE_SWEEP in < 2 ms without waiting for Wi-Fi.",
+          code: `// Embedded C++ Classifier Output
+predicted_class = "C2_INCOMPLETE_SWEEP";
+failure_reason = "SWEEP_ARC_TOO_NARROW";
+inference_latency_us = 1790; // 1.79 ms`
+        },
+        {
+          title: "Stage 4: Immediate Haptic Vibration Alert Triggered!",
+          desc: "ESP32 drives GPIO 25 HIGH -> Red Motor Driver switches current -> Handle Vibration Motor BUZZES!",
+          code: `trial_success = false;
+GPIO25_Vibration_PWM = 200; // 2x short tactile pulses (150ms each)
+// Motor Driver amplifies current safely -> Child feels instant cue`
+        },
+        {
+          title: "Stage 5: Consecutive Streak Counter Resets to Zero",
+          desc: "Per the 5-consecutive-success rule, any failed trial resets consecutive_success_count back to 0.",
+          code: `// Strict Mastery Rule (FR-07 & FR-08)
+previous_streak = ${streakCount};
+consecutive_success_count = 0; // RESET TO ZERO
+level_status = "IN_PROGRESS_NEEDS_PRACTICE";`
+        },
+        {
+          title: "Stage 6: Failure Logged to Firebase for Teacher Review",
+          desc: "Teacher sees why the attempt failed (C2_INCOMPLETE_SWEEP) on the dashboard to give verbal coaching.",
+          code: `PUT https://smartsight-ai-default-rtdb.firebaseio.com/trials/T-210.json
+{
+  "learner_code": "LRN-042",
+  "level_id": 2,
+  "predicted_class": "C2_INCOMPLETE_SWEEP",
+  "sensor_distance_cm": 92.0,
+  "trial_success": false,
+  "failure_reason": "INCOMPLETE_ARC_AND_DISTANCE",
+  "consecutive_success_count": 0
+}`
+        }
+      ]
+    };
+
+    function inspectStage(idx) {
+      document.querySelectorAll('.stage-node').forEach(n => n.classList.remove('active-step'));
+      document.getElementById('stage-' + idx).classList.add('active-step');
+      document.getElementById('stage-tag').textContent = `Stage ${idx + 1} of 6`;
+
+      const packetList = STAGE_PACKETS[lastSimType];
+      const pkt = packetList[idx];
+      document.getElementById('packet-title').textContent = pkt.title;
+      document.getElementById('packet-desc').textContent = pkt.desc;
+      document.getElementById('packet-code').textContent = pkt.code;
+    }
+
+    let simTimer = null;
+    function runSimulation(type) {
+      if (simTimer) clearInterval(simTimer);
+      lastSimType = type;
+
+      if (type === 'C1') {
+        if (streakCount < 5) streakCount++;
+      } else {
+        streakCount = 0;
+      }
+
+      document.querySelectorAll('.stage-node').forEach(n => {
+        n.classList.remove('active-step', 'error-step', 'success-step');
+      });
+
+      const badge = document.getElementById('sim-status-badge');
+      badge.textContent = type === 'C1' ? "Simulating C1 Good Sweep..." : "Simulating C2 Error Sweep...";
+
+      let step = 0;
+      inspectStage(0);
+
+      simTimer = setInterval(() => {
+        const prevEl = document.getElementById('stage-' + step);
+        if (prevEl) {
+          prevEl.classList.remove('active-step');
+          prevEl.classList.add(type === 'C1' ? 'success-step' : 'error-step');
+        }
+        step++;
+        if (step < 6) {
+          inspectStage(step);
+        } else {
+          clearInterval(simTimer);
+          updateStreakUI(type);
+          badge.textContent = type === 'C1' ? "✅ C1 Sweep Synced to Firebase" : "❌ C2 Error Buzz + Streak Reset";
+        }
+      }, 420);
+    }
+
+    function updateStreakUI(type) {
+      const dots = document.querySelectorAll('#streakDots .p-dot');
+      dots.forEach((d, idx) => {
+        d.classList.remove('filled', 'failed');
+        if (type === 'C2' && idx === 0) {
+          d.classList.add('failed');
+        } else if (idx < streakCount) {
+          d.classList.add('filled');
+        }
+      });
+
+      const gateText = document.getElementById('gate-status-text');
+      const approveBtn = document.getElementById('teacher-approve-btn');
+
+      if (streakCount >= 5) {
+        gateText.textContent = "🎉 5/5 Achieved! Awaiting Teacher Approval";
+        gateText.style.color = "#10b981";
+        approveBtn.style.opacity = "1";
+        approveBtn.style.pointerEvents = "auto";
+        approveBtn.classList.add('primary');
+      } else if (type === 'C2') {
+        gateText.textContent = "⚠️ Failed (C2 Incomplete) · Counter Reset to 0 / 5";
+        gateText.style.color = "#f43f5e";
+        approveBtn.style.opacity = "0.4";
+        approveBtn.style.pointerEvents = "none";
+      } else {
+        gateText.textContent = `In Practice (${streakCount} / 5 consecutive successes)`;
+        gateText.style.color = "#f59e0b";
+      }
+    }
+
+    function resetSimulation() {
+      streakCount = 0;
+      lastSimType = 'C1';
+      document.querySelectorAll('.stage-node').forEach(n => {
+        n.classList.remove('active-step', 'error-step', 'success-step');
+      });
+      updateStreakUI('C1');
+      inspectStage(0);
+      document.getElementById('sim-status-badge').textContent = "Counter Reset";
+    }
+
+    function approveLevel() {
+      document.getElementById('level-pill').textContent = "Level 3: Combined Sweep + Distance (UNLOCKED)";
+      document.getElementById('gate-status-text').textContent = "✅ Teacher Approved! Progressed to Level 3";
+      streakCount = 0;
+      document.querySelectorAll('#streakDots .p-dot').forEach(d => d.classList.remove('filled', 'failed'));
+      const approveBtn = document.getElementById('teacher-approve-btn');
+      approveBtn.style.opacity = "0.4";
+      approveBtn.style.pointerEvents = "none";
+    }
+
+    inspectStage(0);
+  </script>
+</body>
+</html>
