@@ -700,7 +700,7 @@ function renderRightPanel() {
         state.level = Number(btn.dataset.lvl);
         state.streak = 0;
         state.awaitingTeacher = false;
-        scene3d.updateSimConfig({ level: state.level });
+        scene3d.updateSimConfig({ level: state.level, streak: 0, awaitingTeacher: false });
         appendSerial(`Switched to Level ${state.level} · streak reset (0/5)`, 'warn');
         renderRightPanel();
         updateDashboardModalUI();
@@ -786,6 +786,10 @@ function evaluateTrial() {
     state.awaitingTeacher = state.streak >= 5;
     state.activeFlowId = state.awaitingTeacher ? 'gate' : 'sync';
     playSuccessChime();
+    scene3d.triggerTeacherFeedback(
+      true,
+      state.awaitingTeacher ? 'Yay 5/5! Ready! ★' : `Bagus Aina! (${state.streak}/5)`
+    );
     appendSerial(
       `PASS | ${classNames[state.mlClass]} | ToF=${useLaser ? state.obstacleDistCm + 'cm' : 'N/A'} | Streak=${state.streak}/5`,
       'ok'
@@ -799,10 +803,12 @@ function evaluateTrial() {
     state.activeFlowId = 'buzz';
     scene3d.triggerBuzzVisual(52);
     playHapticBuzzSound();
+    scene3d.triggerTeacherFeedback(false, !moveOk ? 'Try full sweep! ♡' : 'Check distance!');
     const why = !moveOk ? classNames[state.mlClass] : `DIST_${state.obstacleDistCm}CM_OUT_OF_BAND`;
     appendSerial(`FAIL | ${why} → GPIO 25 BUZZ | Streak reset 0/5`, 'err');
   }
 
+  scene3d.updateSimConfig({ streak: state.streak, awaitingTeacher: state.awaitingTeacher });
   scene3d.spawnFirebasePacket(passed);
 
   // Push JSON record into Teacher Dashboard Firebase stream
@@ -1125,11 +1131,14 @@ document.getElementById('dashApproveBtn').addEventListener('click', () => {
     state.level++;
     state.streak = 0;
     state.awaitingTeacher = false;
-    scene3d.updateSimConfig({ level: state.level });
+    scene3d.updateSimConfig({ level: state.level, streak: 0, awaitingTeacher: false });
+    scene3d.triggerTeacherFeedback(true, `Unlocked Level ${state.level}! ★`);
     appendSerial(`TEACHER APPROVED! Unlocked Level ${state.level}`, 'ok');
   } else {
     state.streak = 0;
     state.awaitingTeacher = false;
+    scene3d.updateSimConfig({ streak: 0, awaitingTeacher: false });
+    scene3d.triggerTeacherFeedback(true, 'Tahniah Aina! 🏆');
     appendSerial('FINAL ASSESSMENT CONFIRMED! Prerecorded audio feedback played.', 'ok');
   }
   updateDashboardModalUI();
@@ -1139,6 +1148,7 @@ document.getElementById('dashApproveBtn').addEventListener('click', () => {
 document.getElementById('dashPostponeBtn').addEventListener('click', () => {
   state.streak = 0;
   state.awaitingTeacher = false;
+  scene3d.updateSimConfig({ streak: 0, awaitingTeacher: false });
   appendSerial('Teacher postponed progression · learner continues practice at current level', 'warn');
   updateDashboardModalUI();
   if (state.stepIndex === 7) renderRightPanel();

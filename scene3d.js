@@ -575,6 +575,702 @@ function makeWireTube(points, colorHex, radius = 0.022) {
 }
 
 // =========================================================================
+// SPECIAL-ED CLASSROOM TEXTURES & CUTE 3D CHARACTER BUILDERS
+// =========================================================================
+function createWoodFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ead8bc';
+  ctx.fillRect(0, 0, 512, 512);
+  const plankH = 64;
+  for (let row = 0; row < 8; row++) {
+    ctx.fillStyle = row % 2 === 0 ? '#e8d4b4' : '#e2cba7';
+    ctx.fillRect(0, row * plankH, 512, plankH - 2);
+    ctx.strokeStyle = '#d1b58c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, row * plankH);
+    ctx.lineTo(512, row * plankH);
+    ctx.stroke();
+    // Staggered plank seam
+    const seamX = ((row * 173 + 90) % 420) + 45;
+    ctx.beginPath();
+    ctx.moveTo(seamX, row * plankH);
+    ctx.lineTo(seamX, (row + 1) * plankH);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createClassroomWhiteboardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fffef9';
+  ctx.fillRect(0, 0, 768, 384);
+
+  // Top banner
+  ctx.fillStyle = '#1f9a78';
+  ctx.fillRect(0, 0, 768, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 28px "Oswald", sans-serif';
+  ctx.fillText('O&M SPECIAL EDUCATION · WHITE CANE TRAINING', 24, 38);
+
+  // Cute tactile sweep guide diagram
+  ctx.fillStyle = '#0e1932';
+  ctx.font = 'bold 21px "Roboto Condensed", sans-serif';
+  ctx.fillText('TODAY\'S LESSON: PROGRESSIVE LEVELS', 28, 96);
+
+  const items = [
+    ['LEVEL 1', 'Hold Cane & Posture', '#38bdf8'],
+    ['LEVEL 2', 'Full Left ↔ Right Sweep (C1)', '#fdc94f'],
+    ['LEVEL 3', 'Sweep + Stop at 40–70 cm', '#1f9a78'],
+    ['GOAL', '5 Consecutive ✓ → Teacher Approval!', '#ec4899']
+  ];
+  items.forEach(([tag, txt, col], i) => {
+    const y = 122 + i * 54;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(28, y, 108, 36, 8);
+    ctx.fill();
+    ctx.fillStyle = tag === 'LEVEL 2' ? '#0e1932' : '#ffffff';
+    ctx.font = 'bold 17px "Oswald", sans-serif';
+    ctx.fillText(tag, 44, y + 25);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '600 20px "Roboto Condensed", sans-serif';
+    ctx.fillText(txt, 152, y + 25);
+  });
+
+  // Right side Braille & Gold Star motif
+  ctx.fillStyle = '#f6f3e8';
+  ctx.strokeStyle = '#d4c9b0';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(512, 82, 228, 266, 16);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#0e1932';
+  ctx.font = 'bold 19px "Oswald", sans-serif';
+  ctx.fillText('BRAILLE A · B · C', 554, 118);
+
+  // Tactile raised Braille dots for A, B, C
+  const braille = [
+    [[1, 0], [0, 0], [0, 0]], // A
+    [[1, 0], [1, 0], [0, 0]], // B
+    [[1, 1], [0, 0], [0, 0]]  // C
+  ];
+  braille.forEach((cell, ci) => {
+    const bx = 540 + ci * 64;
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 2; col++) {
+        ctx.beginPath();
+        ctx.arc(bx + col * 18, 146 + r * 20, cell[r][col] ? 6.5 : 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = cell[r][col] ? '#0e1932' : '#cbd5e1';
+        ctx.fill();
+      }
+    }
+  });
+
+  // Encouraging stars & sticker note
+  ctx.fillStyle = '#fdc94f';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText('★ ★ ★ ★ ★', 536, 264);
+  ctx.fillStyle = '#1f9a78';
+  ctx.font = 'bold 18px "Roboto Condensed", sans-serif';
+  ctx.fillText('Great job, Aina! ♡', 556, 308);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createSensoryPosterTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff5f7';
+  ctx.fillRect(0, 0, 256, 320);
+  ctx.strokeStyle = '#f472b6';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 240, 304);
+
+  // Rainbow tactile arcs
+  const cols = ['#f43f5e', '#f59e0b', '#10b981', '#38bdf8'];
+  cols.forEach((col, i) => {
+    ctx.beginPath();
+    ctx.arc(128, 155, 84 - i * 16, Math.PI, 0);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 12;
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = '#0e1932';
+  ctx.font = 'bold 24px "Oswald", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SAFE SWEEP ZONE', 128, 212);
+  ctx.font = '600 18px "Roboto Condensed", sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('Feel · Listen · Explore', 128, 246);
+  ctx.fillStyle = '#f472b6';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('♥  ☀  ★', 128, 286);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCuteGirlFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  // Warm peachy child skin tone
+  ctx.fillStyle = '#fad2b4';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Rosy kawaii blush cheeks (centered on UV front x = 128)
+  ctx.fillStyle = 'rgba(244, 114, 156, 0.5)';
+  ctx.beginPath(); ctx.ellipse(98, 146, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(158, 146, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Happy gentle curved smile
+  ctx.strokeStyle = '#a3485a';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(128, 146, 14, 0.2 * Math.PI, 0.8 * Math.PI);
+  ctx.stroke();
+
+  // Soft bangs shadow along forehead
+  ctx.fillStyle = '#3b2417';
+  ctx.fillRect(0, 0, 256, 72);
+  // Cute curved fringe arcs
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.arc(40 + i * 35, 72, 22, 0, Math.PI);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPrettyTeacherFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  // Warm porcelain skin
+  ctx.fillStyle = '#f8cfa9';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Soft eyebrows
+  ctx.strokeStyle = '#3d251a';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(105, 112, 13, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(151, 112, 13, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+
+  // Bright expressive eyes with cute sparkle & eyelashes
+  [105, 151].forEach((ex, idx) => {
+    ctx.fillStyle = '#1e1b2e';
+    ctx.beginPath(); ctx.ellipse(ex, 126, 7.5, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // Eye sparkle
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(ex - 2.5, 123, 2.8, 0, Math.PI * 2); ctx.fill();
+    // Little winged lash
+    ctx.strokeStyle = '#1e1b2e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    const dir = idx === 0 ? -1 : 1;
+    ctx.moveTo(ex + dir * 7, 122);
+    ctx.lineTo(ex + dir * 13, 118);
+    ctx.stroke();
+  });
+
+  // Warm peach blush
+  ctx.fillStyle = 'rgba(244, 114, 156, 0.42)';
+  ctx.beginPath(); ctx.ellipse(92, 144, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(164, 144, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Warm rose lipstick smile
+  ctx.strokeStyle = '#c24163';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(128, 146, 13, 0.18 * Math.PI, 0.82 * Math.PI);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildCuteGirlStudent() {
+  const g = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xfad2b4, roughness: 0.6 });
+  const sockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.42 }); // cute pink Mary Janes
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0xfffdf7, roughness: 0.65 }); // crisp cream blouse
+  const pinaforeMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 }); // sweet pastel-rose pinafore dress
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3b2417, roughness: 0.55 });
+  const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.35 }); // sunny yellow hair bows!
+
+  // Short child-proportioned legs + white socks + cute pink shoes (Age 5–8 scale!)
+  [-0.14, 0.14].forEach((lz) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.54, 16), skinMat);
+    leg.position.set(0, 0.44, lz);
+    leg.castShadow = true;
+    g.add(leg);
+
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.2, 16), sockMat);
+    sock.position.set(0, 0.2, lz);
+    g.add(sock);
+
+    const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.14, 8, 14), shoeMat);
+    shoe.rotation.z = Math.PI / 2;
+    shoe.position.set(0.06, 0.08, lz);
+    shoe.castShadow = true;
+    g.add(shoe);
+
+    // Cute white bow strap on shoe
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.14), sockMat);
+    strap.position.set(0.05, 0.13, lz);
+    g.add(strap);
+  });
+
+  // Flared cute pinafore skirt
+  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.37, 0.56, 24), pinaforeMat);
+  skirt.position.set(0, 0.92, 0);
+  skirt.castShadow = true;
+  g.add(skirt);
+
+  // Upper blouse & pinafore bodice
+  const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.42, 20), pinaforeMat);
+  bodice.position.set(0, 1.24, 0);
+  bodice.castShadow = true;
+  g.add(bodice);
+
+  // Cute round Peter-Pan white collar
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.042, 10, 22), shirtMat);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, 1.44, 0);
+  g.add(collar);
+
+  // Left arm (resting gently by her side with puffed blouse sleeve)
+  const leftPuff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), shirtMat);
+  leftPuff.position.set(0, 1.36, -0.24);
+  g.add(leftPuff);
+
+  const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.44, 12), skinMat);
+  leftArm.position.set(0.04, 1.12, -0.27);
+  leftArm.rotation.x = 0.15;
+  leftArm.castShadow = true;
+  g.add(leftArm);
+
+  const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), skinMat);
+  leftHand.position.set(0.04, 0.9, -0.3);
+  g.add(leftHand);
+
+  // Right shoulder puff (connects smoothly to the animated cane arm!)
+  const rightPuff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), shirtMat);
+  rightPuff.position.set(0.02, 1.36, 0.24);
+  g.add(rightPuff);
+
+  // Cute big child head with face texture oriented toward +X
+  const faceTex = createCuteGirlFaceTexture();
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 28, 24),
+    new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.55 })
+  );
+  head.position.set(0, 1.72, 0);
+  head.rotation.y = Math.PI / 2; // align UV center to +X forward
+  head.castShadow = true;
+  g.add(head);
+
+  // Hair cap on back/top of head
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.285, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    hairMat
+  );
+  hairCap.position.set(-0.02, 1.74, 0);
+  hairCap.rotation.z = 0.25;
+  hairCap.castShadow = true;
+  g.add(hairCap);
+
+  // Cute twin pigtails + sunny yellow hair bows!
+  [-1, 1].forEach((side) => {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), hairMat);
+    bun.position.set(-0.12, 1.82, side * 0.27);
+    bun.castShadow = true;
+    g.add(bun);
+
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.28, 14), hairMat);
+    tail.position.set(-0.14, 1.66, side * 0.31);
+    tail.rotation.x = side * 0.25;
+    tail.castShadow = true;
+    g.add(tail);
+
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.024, 8, 16), ribbonMat);
+    bow.position.set(-0.09, 1.87, side * 0.24);
+    bow.rotation.y = side * 0.5;
+    g.add(bow);
+  });
+
+  // Cute pastel-pink framed protective sunglasses (visually impaired young learner)
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.3, metalness: 0.2 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.55 });
+  [-0.095, 0.095].forEach((ez) => {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 10, 20), frameMat);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.set(0.255, 1.75, ez);
+    g.add(rim);
+
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.016, 18), lensMat);
+    lens.rotation.z = Math.PI / 2;
+    lens.position.set(0.253, 1.75, ez);
+    g.add(lens);
+  });
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.018, 0.06), frameMat);
+  bridge.position.set(0.26, 1.76, 0);
+  g.add(bridge);
+
+  // Tiny cute backpack on her back!
+  const pack = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.32, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.55 })
+  );
+  pack.position.set(-0.27, 1.18, 0);
+  pack.castShadow = true;
+  g.add(pack);
+
+  return g;
+}
+
+function buildPrettyTeacherWithDesk() {
+  const root = new THREE.Group();
+
+  // ---- 1. Teacher's Neat Light-Wood Desk ----
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xdeb887, roughness: 0.55 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.25 });
+
+  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.09, 0.92), woodMat);
+  deskTop.position.set(0, 1.24, 0);
+  deskTop.castShadow = true;
+  deskTop.receiveShadow = true;
+  root.add(deskTop);
+
+  [[-0.78, -0.38], [0.78, -0.38], [-0.78, 0.38], [0.78, 0.38]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.22, 12), legMat);
+    leg.position.set(lx, 0.61, lz);
+    leg.castShadow = true;
+    root.add(leg);
+  });
+
+  // Cute Pastel Mug & Pen Holder on Desk
+  const mug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.065, 0.055, 0.14, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.3 })
+  );
+  mug.position.set(0.58, 1.35, 0.22);
+  mug.castShadow = true;
+  root.add(mug);
+
+  // ---- 2. Open Teacher Laptop with Live Updating Dashboard Texture ----
+  const laptopGroup = new THREE.Group();
+  laptopGroup.position.set(-0.08, 1.29, 0.08);
+  laptopGroup.rotation.y = 0.22; // angled slightly toward student & camera!
+  root.add(laptopGroup);
+
+  const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.72 });
+  const kbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+  const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.035, 0.52), silverMat);
+  lapBase.castShadow = true;
+  laptopGroup.add(lapBase);
+
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.01, 0.26), kbMat);
+  kb.position.set(0, 0.02, -0.04);
+  laptopGroup.add(kb);
+
+  // Hinged Laptop Screen Lid (tilted open)
+  const lidGroup = new THREE.Group();
+  lidGroup.position.set(0, 0.02, -0.25);
+  lidGroup.rotation.x = -0.28; // slightly reclined screen
+  laptopGroup.add(lidGroup);
+
+  const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.025), silverMat);
+  lidBack.position.set(0, 0.24, 0);
+  lidBack.castShadow = true;
+  lidGroup.add(lidBack);
+
+  // Live Canvas Texture for the Teacher Laptop Screen!
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 320;
+  screenCanvas.height = 200;
+  const screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+
+  const screenMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.7, 0.42),
+    new THREE.MeshBasicMaterial({ map: screenTex })
+  );
+  screenMesh.position.set(0, 0.24, 0.015);
+  lidGroup.add(screenMesh);
+
+  // Glowing SmartSight emblem on back of laptop lid (so visible from front angle too!)
+  const logoDot = new THREE.Mesh(
+    new THREE.CircleGeometry(0.055, 20),
+    new THREE.MeshBasicMaterial({ color: 0x1f9a78 })
+  );
+  logoDot.rotation.y = Math.PI;
+  logoDot.position.set(0, 0.25, -0.015);
+  lidGroup.add(logoDot);
+
+  // ---- 3. Pretty Special-Ed Teacher (Cikgu!) Standing Warmly Behind/Beside Desk ----
+  const teacher = new THREE.Group();
+  teacher.position.set(-0.08, 0, -0.66);
+  root.add(teacher);
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf8cfa9, roughness: 0.58 });
+  const bajuMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.52 }); // elegant soft-teal kebaya/baju kurung modern
+  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.58 }); // deeper teal skirt
+  const hijabMat = new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.55 }); // soft blush-cream shawl hijab!
+  const heelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+  const lanyardMat = new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.4 });
+
+  // Elegant long skirt + neat shoes
+  const tSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.15, 22), skirtMat);
+  tSkirt.position.set(0, 0.65, 0);
+  tSkirt.castShadow = true;
+  teacher.add(tSkirt);
+
+  [-0.12, 0.12].forEach((sx) => {
+    const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.15, 8, 12), heelMat);
+    shoe.rotation.x = Math.PI / 2;
+    shoe.position.set(sx, 0.07, 0.06);
+    teacher.add(shoe);
+  });
+
+  // Fitted graceful tunic top
+  const tTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.26, 0.72, 22), bajuMat);
+  tTorso.position.set(0, 1.56, 0);
+  tTorso.castShadow = true;
+  teacher.add(tTorso);
+
+  // Teacher ID Lanyard badge on chest
+  const idCard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.15, 0.02), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  idCard.position.set(0.06, 1.56, 0.23);
+  teacher.add(idCard);
+  const lanyard = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 8, 18, Math.PI), lanyardMat);
+  lanyard.rotation.z = Math.PI;
+  lanyard.position.set(0.04, 1.8, 0.2);
+  teacher.add(lanyard);
+
+  // Draped Blush-Cream Hijab Shawl over Shoulders & Chest
+  const shawlDrape = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.48, 22), hijabMat);
+  shawlDrape.position.set(0, 1.88, -0.02);
+  shawlDrape.castShadow = true;
+  teacher.add(shawlDrape);
+
+  // Head with pretty smiling face looking warmly forward (+Z) toward the student & camera!
+  const tHeadGroup = new THREE.Group();
+  tHeadGroup.position.set(0, 2.22, 0);
+  teacher.add(tHeadGroup);
+
+  const tFaceTex = createPrettyTeacherFaceTexture();
+  const tHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.245, 28, 24),
+    new THREE.MeshStandardMaterial({ map: tFaceTex, roughness: 0.52 })
+  );
+  // Three.js SphereGeometry u=0.5 sits at +X; rotate -Math.PI/2 around Y so face center faces +Z!
+  tHead.rotation.y = -Math.PI / 2;
+  tHead.castShadow = true;
+  tHeadGroup.add(tHead);
+
+  // Sculpted blush-cream Hijab: back crown + side framing + chin drape (NEVER covers the +Z face!)
+  const hijabBack = new THREE.Mesh(
+    new THREE.SphereGeometry(0.275, 24, 20),
+    hijabMat
+  );
+  hijabBack.position.set(0, 0.03, -0.085); // offset behind head so full pretty face shows cleanly in front!
+  hijabBack.scale.set(1.04, 1.06, 1.02);
+  hijabBack.castShadow = true;
+  tHeadGroup.add(hijabBack);
+
+  // Soft hijab awning/frame hugging around her cheeks & forehead
+  const hijabFrame = new THREE.Mesh(
+    new THREE.TorusGeometry(0.23, 0.048, 12, 28),
+    hijabMat
+  );
+  hijabFrame.position.set(0, 0.0, 0.045);
+  tHeadGroup.add(hijabFrame);
+
+  // Cute gold brooch pin under chin
+  const pearl = new THREE.Mesh(
+    new THREE.SphereGeometry(0.03, 12, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfdc94f, metalness: 0.65, roughness: 0.2 })
+  );
+  pearl.position.set(0.0, -0.22, 0.17);
+  tHeadGroup.add(pearl);
+
+  // Right arm (neatly monitoring the laptop!)
+  const tRightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.52, 14), bajuMat);
+  tRightArm.position.set(-0.26, 1.56, 0.2);
+  tRightArm.rotation.x = 1.0;
+  tRightArm.castShadow = true;
+  teacher.add(tRightArm);
+
+  const tRightHand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), skinMat);
+  tRightHand.position.set(-0.26, 1.42, 0.42);
+  teacher.add(tRightHand);
+
+  // Left arm (animated cheering/encouraging gesture arm — sleeve & hand share exact local coordinate chain!)
+  const tCheerArm = new THREE.Group();
+  tCheerArm.position.set(0.25, 1.72, 0.04);
+  teacher.add(tCheerArm);
+
+  const tLeftSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.48, 14), bajuMat);
+  tLeftSleeve.position.set(0, -0.24, 0);
+  tLeftSleeve.castShadow = true;
+  tCheerArm.add(tLeftSleeve);
+
+  const tLeftHand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 12), skinMat);
+  tLeftHand.position.set(0, -0.5, 0); // securely attached right at the wrist end of sleeve!
+  tCheerArm.add(tLeftHand);
+
+  // Floating Mini Feedback Badge above Teacher (shows "Bagus Aina!" or "Try full sweep!")
+  const bubbleCanvas = document.createElement('canvas');
+  bubbleCanvas.width = 256;
+  bubbleCanvas.height = 80;
+  const bubbleTex = new THREE.CanvasTexture(bubbleCanvas);
+  bubbleTex.colorSpace = THREE.SRGBColorSpace;
+  const bubbleSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: bubbleTex, transparent: true, opacity: 0 })
+  );
+  bubbleSprite.scale.set(1.55, 0.5, 1);
+  bubbleSprite.position.set(-0.08, 2.82, -0.55);
+  root.add(bubbleSprite);
+
+  return {
+    root,
+    teacher,
+    tHeadGroup,
+    tCheerArm,
+    screenCanvas,
+    screenTex,
+    bubbleCanvas,
+    bubbleTex,
+    bubbleSprite
+  };
+}
+
+function drawTeacherLaptopScreen(canvas, tex, st, streak, awaitingTeacher) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#0e1932';
+  ctx.fillRect(0, 0, w, h);
+
+  // Top Dashboard Bar
+  ctx.fillStyle = '#1d3557';
+  ctx.fillRect(0, 0, w, 30);
+  ctx.fillStyle = '#22b58e';
+  ctx.beginPath(); ctx.arc(16, 15, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px "Oswald", sans-serif';
+  ctx.fillText('SMARTSIGHT TEACHER UI · LRN-042', 28, 20);
+
+  // Live ML Class Card
+  const isC1 = st.mlClass === 'C1';
+  ctx.fillStyle = isC1 ? '#1f9a78' : '#d9384a';
+  ctx.beginPath(); ctx.roundRect(14, 42, 138, 62, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('EDGE ML CLASS', 24, 60);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px "Oswald", sans-serif';
+  ctx.fillText(st.mlClass + (isC1 ? ' ✓' : ' !'), 24, 92);
+
+  // Live ToF Distance Card
+  const useLaser = st.level >= 3;
+  const inBand = st.obstacleDistCm >= 40 && st.obstacleDistCm <= 70;
+  ctx.fillStyle = '#162442';
+  ctx.strokeStyle = !useLaser ? '#475569' : inBand ? '#22b58e' : '#f43f5e';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(164, 42, 142, 62, 8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('VL53L0X RANGE', 174, 60);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 24px "Oswald", sans-serif';
+  ctx.fillText(useLaser ? `${st.obstacleDistCm.toFixed(0)} cm` : `LVL ${st.level} OFF`, 174, 92);
+
+  // 5-Consecutive-Success Progress Dots
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText(`5-SUCCESS GATE (${streak}/5):`, 14, 128);
+
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < streak ? '#22b58e' : '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(14 + i * 59, 138, 50, 26, 6);
+    ctx.fill();
+    ctx.fillStyle = i < streak ? '#0e1932' : '#64748b';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText(i < streak ? '✓' : String(i + 1), 34 + i * 59, 156);
+  }
+
+  // Bottom Status Strip
+  ctx.fillStyle = awaitingTeacher ? '#fdc94f' : '#1e293b';
+  ctx.fillRect(0, 174, w, 26);
+  ctx.fillStyle = awaitingTeacher ? '#0e1932' : '#94a3b8';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(
+    awaitingTeacher ? '★ 5/5 READY — CLICK APPROVE!' : `Firebase Sync: Live · Level ${st.level}`,
+    14,
+    191
+  );
+
+  tex.needsUpdate = true;
+}
+
+function drawTeacherSpeechBubble(canvas, tex, text, tone = 'ok') {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = tone === 'ok' ? '#1f9a78' : '#d9384a';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, canvas.width - 12, canvas.height - 20, 16);
+  ctx.fill();
+
+  // Speech pointer triangle
+  ctx.beginPath();
+  ctx.moveTo(116, canvas.height - 14);
+  ctx.lineTo(128, canvas.height - 2);
+  ctx.lineTo(140, canvas.height - 14);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 24px "Roboto Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, canvas.width / 2, 42);
+  tex.needsUpdate = true;
+}
+
+// =========================================================================
 // MAIN 3D SCENE CONTROLLER CLASS
 // =========================================================================
 export class SmartSightScene {
@@ -600,7 +1296,11 @@ export class SmartSightScene {
       level: 3,
       mlClass: 'C1',
       obstacleDistCm: 55,
+      streak: 0,
+      awaitingTeacher: false,
       buzzTimer: 0,
+      teacherCheerTimer: 0,
+      bubbleTimer: 0,
       simTime: 0,
       sweepAngleDeg: 0,
       gzDps: 0,
@@ -887,189 +1587,303 @@ export class SmartSightScene {
   }
 
   _initArenaObjects() {
-    // Step 8: 3D Classroom Practice Station Arena
+    // Step 8: Special-Education O&M Classroom Practice Station
     this.arenaRoot = new THREE.Group();
     this.arenaRoot.visible = false;
     this.scene.add(this.arenaRoot);
 
-    // Practice Station Floor Mat (2m x 2m equivalent = 9 x 7 units)
+    // ---- 1. Warm Classroom Timber Floor & Tactile Practice Rug ----
+    const woodTex = createWoodFloorTexture();
     const matBase = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.05, 6.4),
-      new THREE.MeshStandardMaterial({ color: 0xf0ece0, roughness: 0.85 })
+      new THREE.BoxGeometry(10.6, 0.06, 7.2),
+      new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 })
     );
-    matBase.position.set(0.6, 0.0, 0);
+    matBase.position.set(0.4, 0.0, -0.2);
     matBase.receiveShadow = true;
     this.arenaRoot.add(matBase);
 
-    // Border low classroom trim walls (north & south)
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe6e0cf, roughness: 0.7 });
-    const wallBack = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.35, 0.16), wallMat);
-    wallBack.position.set(0.6, 0.18, -3.28);
-    this.arenaRoot.add(wallBack);
+    // Soft pastel mint tactile practice lane mat on the floor
+    const laneMat = new THREE.Mesh(
+      new THREE.BoxGeometry(7.8, 0.025, 3.3),
+      new THREE.MeshStandardMaterial({ color: 0xe6f4ef, roughness: 0.88 })
+    );
+    laneMat.position.set(0.15, 0.032, 0.45);
+    laneMat.receiveShadow = true;
+    this.arenaRoot.add(laneMat);
 
-    const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 6.72), wallMat);
-    wallRight.position.set(5.48, 0.18, 0);
-    this.arenaRoot.add(wallRight);
+    // Yellow Tactile Guidance Paving Strip (authentic O&M orientation floor tiles!)
+    const tactileMat = new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.6 });
+    const tactileBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.028, 0.32), tactileMat);
+    tactileBase.position.set(-0.2, 0.036, 0.45);
+    this.arenaRoot.add(tactileBase);
+    for (let i = 0; i < 18; i++) {
+      const bump = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), tactileMat);
+      bump.position.set(-3.1 + i * 0.34, 0.052, 0.45);
+      this.arenaRoot.add(bump);
+    }
 
-    // Target Distance Band on Floor (40–70 cm from cane tip reference x = -0.3)
-    // Scale: 1 unit = 20 cm -> 40 cm = 2.0 units, 70 cm = 3.5 units
-    this.arenaTipOriginX = -0.25;
+    // ---- 2. Special-Education Classroom Walls, Whiteboard, Window & Decor ----
+    const wallCreamMat = new THREE.MeshStandardMaterial({ color: 0xfdf8ee, roughness: 0.85 });
+    const wainscotMat = new THREE.MeshStandardMaterial({ color: 0xd4ece3, roughness: 0.75 }); // soft sage-mint lower wall
+    const trimWoodMat = new THREE.MeshStandardMaterial({ color: 0xd6b485, roughness: 0.6 });
+
+    // Back Classroom Wall (z = -3.72)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.8, 3.6, 0.16), wallCreamMat);
+    backWall.position.set(0.4, 1.8, -3.72);
+    backWall.receiveShadow = true;
+    this.arenaRoot.add(backWall);
+
+    const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(10.76, 1.15, 0.18), wainscotMat);
+    backWainscot.position.set(0.4, 0.58, -3.7);
+    this.arenaRoot.add(backWainscot);
+
+    const backRail = new THREE.Mesh(new THREE.BoxGeometry(10.78, 0.08, 0.22), trimWoodMat);
+    backRail.position.set(0.4, 1.17, -3.69);
+    this.arenaRoot.add(backRail);
+
+    // Right Classroom Wall (x = 5.72)
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.6, 7.36), wallCreamMat);
+    rightWall.position.set(5.72, 1.8, -0.12);
+    rightWall.receiveShadow = true;
+    this.arenaRoot.add(rightWall);
+
+    const rightWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 7.32), wainscotMat);
+    rightWainscot.position.set(5.7, 0.58, -0.12);
+    this.arenaRoot.add(rightWainscot);
+
+    const rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 7.34), trimWoodMat);
+    rightRail.position.set(5.69, 1.17, -0.12);
+    this.arenaRoot.add(rightRail);
+
+    // Special-Ed O&M Whiteboard on Back Wall
+    const wbFrame = new THREE.Mesh(new THREE.BoxGeometry(3.9, 2.02, 0.08), trimWoodMat);
+    wbFrame.position.set(-0.9, 2.32, -3.6);
+    wbFrame.castShadow = true;
+    this.arenaRoot.add(wbFrame);
+
+    const wbCanvas = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.72, 1.84),
+      new THREE.MeshBasicMaterial({ map: createClassroomWhiteboardTexture() })
+    );
+    wbCanvas.position.set(-0.9, 2.32, -3.55);
+    this.arenaRoot.add(wbCanvas);
+
+    // Cute Classroom Pennant Bunting Garland hanging above whiteboard!
+    const buntingColors = [0xf472b6, 0xfdc94f, 0x38bdf8, 0x34d399, 0xa78bfa];
+    for (let i = 0; i < 11; i++) {
+      const bx = -4.2 + i * 0.92;
+      const by = 3.44 - Math.sin((i / 10) * Math.PI) * 0.22;
+      const flag = new THREE.Mesh(
+        new THREE.ConeGeometry(0.17, 0.26, 3),
+        new THREE.MeshStandardMaterial({ color: buntingColors[i % buntingColors.length], roughness: 0.6 })
+      );
+      flag.rotation.z = Math.PI;
+      flag.position.set(bx, by, -3.56);
+      this.arenaRoot.add(flag);
+    }
+
+    // Sunny Classroom Window on Back-Right Wall
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.75, 0.09), trimWoodMat);
+    winFrame.position.set(3.2, 2.38, -3.6);
+    this.arenaRoot.add(winFrame);
+
+    const skyPane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.94, 1.54),
+      new THREE.MeshBasicMaterial({ color: 0xbfe7ff })
+    );
+    skyPane.position.set(3.2, 2.38, -3.545);
+    this.arenaRoot.add(skyPane);
+
+    // Window Mullions (Cross bars)
+    const mulV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.58, 0.05), trimWoodMat);
+    mulV.position.set(3.2, 2.38, -3.54);
+    this.arenaRoot.add(mulV);
+    const mulH = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.06, 0.05), trimWoodMat);
+    mulH.position.set(3.2, 2.38, -3.54);
+    this.arenaRoot.add(mulH);
+
+    // Cute Tactile Rainbow Poster on Right Wall
+    const posterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.4, 1.75),
+      new THREE.MeshBasicMaterial({ map: createSensoryPosterTexture() })
+    );
+    posterMesh.rotation.y = -Math.PI / 2;
+    posterMesh.position.set(5.6, 2.3, -1.2);
+    this.arenaRoot.add(posterMesh);
+
+    // Low Sensory Toy Cubby Shelf along Back-Right Wall + Potted Classroom Plant!
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.85, 0.56), trimWoodMat);
+    shelf.position.set(3.35, 0.45, -3.28);
+    shelf.castShadow = true;
+    this.arenaRoot.add(shelf);
+
+    [0xf472b6, 0xfdc94f, 0x38bdf8].forEach((binCol, bi) => {
+      const bin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.45, 0.46),
+        new THREE.MeshStandardMaterial({ color: binCol, roughness: 0.6 })
+      );
+      bin.position.set(2.65 + bi * 0.7, 0.38, -3.22);
+      this.arenaRoot.add(bin);
+    });
+
+    // Potted Leafy Plant in the corner
+    const pot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.18, 0.36, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe07a5f, roughness: 0.75 })
+    );
+    pot.position.set(5.05, 0.21, -3.1);
+    pot.castShadow = true;
+    this.arenaRoot.add(pot);
+
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1f9a78, roughness: 0.65 });
+    [[0, 0.55, 0, 0.28], [-0.14, 0.48, 0.1, 0.2], [0.15, 0.5, -0.08, 0.22]].forEach(([fx, fy, fz, fr]) => {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(fr, 14, 12), foliageMat);
+      leaf.position.set(5.05 + fx, fy, -3.1 + fz);
+      leaf.castShadow = true;
+      this.arenaRoot.add(leaf);
+    });
+
+    // ---- 3. Target Distance Band & Sweep Arc Fan on Floor ----
+    this.arenaTipOriginX = -0.35;
     this.arenaUnitsPerCm = 0.05;
 
     const bandWidth = (70 - 40) * this.arenaUnitsPerCm; // 1.5 units
-    const bandCenterX = this.arenaTipOriginX + 55 * this.arenaUnitsPerCm; // 2.5
+    const bandCenterX = this.arenaTipOriginX + 55 * this.arenaUnitsPerCm;
     this.targetBandMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(bandWidth, 4.4),
+      new THREE.PlaneGeometry(bandWidth, 3.0),
       new THREE.MeshBasicMaterial({ color: 0x1f9a78, transparent: true, opacity: 0.18 })
     );
     this.targetBandMesh.rotation.x = -Math.PI / 2;
-    this.targetBandMesh.position.set(bandCenterX, 0.036, 0);
+    this.targetBandMesh.position.set(bandCenterX, 0.056, 0.45);
     this.arenaRoot.add(this.targetBandMesh);
 
-    const bandOutline = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.PlaneGeometry(bandWidth, 4.4)),
+    this.targetBandOutline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(bandWidth, 3.0)),
       new THREE.LineBasicMaterial({ color: 0x1f9a78 })
     );
-    bandOutline.rotation.x = -Math.PI / 2;
-    bandOutline.position.set(bandCenterX, 0.04, 0);
-    this.arenaRoot.add(bandOutline);
+    this.targetBandOutline.rotation.x = -Math.PI / 2;
+    this.targetBandOutline.position.set(bandCenterX, 0.06, 0.45);
+    this.arenaRoot.add(this.targetBandOutline);
 
-    // Reference Sweep Arc Fan on Floor (±30 deg around student pivot)
+    // Reference Sweep Arc Fan on Floor (±30 deg around student)
     const arcShape = new THREE.Shape();
     arcShape.moveTo(0, 0);
-    arcShape.absarc(0, 0, 3.05, -Math.PI / 6, Math.PI / 6, false);
+    arcShape.absarc(0, 0, 2.95, -Math.PI / 6, Math.PI / 6, false);
     arcShape.closePath();
     const arcMesh = new THREE.Mesh(
       new THREE.ShapeGeometry(arcShape, 32),
-      new THREE.MeshBasicMaterial({ color: 0xfdc94f, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: 0xfdc94f, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
     );
     arcMesh.rotation.x = Math.PI / 2;
-    arcMesh.position.set(-3.1, 0.035, 0);
+    arcMesh.position.set(-3.15, 0.055, 0.45);
     this.arenaRoot.add(arcMesh);
 
-    // Stylized 3D Young Learner (Aged 5–8) holding the SmartSight AI Cane
-    this.studentGroup = new THREE.Group();
-    this.studentGroup.position.set(-3.35, 0, 0);
+    // ---- 4. CUTE 3D YOUNG GIRL STUDENT (Age 5–8) + SmartSight AI White Cane ----
+    this.studentGroup = buildCuteGirlStudent();
+    this.studentGroup.position.set(-3.45, 0.04, 0.45);
     this.arenaRoot.add(this.studentGroup);
 
-    // Legs & sneakers
-    const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1f9a78, roughness: 0.5 });
-    [-0.18, 0.18].forEach((lz) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 1.05, 16), legMat);
-      leg.position.set(0, 0.55, lz);
-      leg.castShadow = true;
-      this.studentGroup.add(leg);
-
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.15, 0.2), shoeMat);
-      shoe.position.set(0.08, 0.08, lz);
-      shoe.castShadow = true;
-      this.studentGroup.add(shoe);
-    });
-
-    // School shirt torso
-    const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.28, 0.65, 10, 20),
-      new THREE.MeshStandardMaterial({ color: 0x1e3a5c, roughness: 0.55 })
-    );
-    torso.position.set(0, 1.55, 0);
-    torso.castShadow = true;
-    this.studentGroup.add(torso);
-
-    // Head + dark glasses
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.27, 24, 20),
-      new THREE.MeshStandardMaterial({ color: 0xf5cba7, roughness: 0.65 })
-    );
-    head.position.set(0, 2.32, 0);
-    head.castShadow = true;
-    this.studentGroup.add(head);
-
-    const glasses = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.1, 0.38),
-      new THREE.MeshStandardMaterial({ color: 0x0e1932, roughness: 0.2, metalness: 0.4 })
-    );
-    glasses.position.set(0.21, 2.35, 0);
-    this.studentGroup.add(glasses);
-
-    // Right arm & pivoting SmartSight AI Cane Assembly
+    // Right arm & pivoting SmartSight AI Cane Assembly (fitted to child's height!)
     this.canePivot = new THREE.Group();
-    this.canePivot.position.set(-2.9, 1.52, 0.24);
+    this.canePivot.position.set(-3.1, 1.24, 0.7);
     this.arenaRoot.add(this.canePivot);
 
-    // Mini forearm attached to pivot
+    // Child forearm reaching to the cane handle
     const arm = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.068, 0.55, 14),
-      new THREE.MeshStandardMaterial({ color: 0x284a70, roughness: 0.55 })
+      new THREE.CylinderGeometry(0.052, 0.048, 0.42, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfad2b4, roughness: 0.6 })
     );
     arm.rotation.z = Math.PI / 2;
-    arm.position.set(-0.22, 0.06, 0);
+    arm.position.set(-0.18, 0.06, 0);
+    arm.castShadow = true;
     this.canePivot.add(arm);
 
-    // Angled 3D SmartSight Cane inside the pivot (sloping down from hand at origin to floor tip)
+    const handBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.062, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfad2b4, roughness: 0.6 })
+    );
+    handBall.position.set(0.04, 0.02, 0);
+    this.canePivot.add(handBall);
+
+    // Angled 3D SmartSight Cane inside the pivot (sloping down to classroom floor)
     this.arenaCaneArm = new THREE.Group();
-    this.arenaCaneArm.rotation.z = -0.47; // angles diagonally downward to floor
+    this.arenaCaneArm.rotation.z = -0.39;
     this.canePivot.add(this.arenaCaneArm);
 
     const aCane = buildWhiteCane();
-    aCane.scale.setScalar(0.36);
-    aCane.position.set(1.52, 0, 0);
+    aCane.scale.setScalar(0.35);
+    aCane.position.set(1.48, 0, 0);
     this.arenaCaneArm.add(aCane);
 
     const aBox = buildUpperEnclosure();
-    aBox.scale.setScalar(0.34);
-    aBox.position.set(1.12, 0.12, 0);
+    aBox.scale.setScalar(0.32);
+    aBox.position.set(1.08, 0.11, 0);
     this.arenaCaneArm.add(aBox);
 
     const aEsp = buildEsp32();
-    aEsp.scale.setScalar(0.34);
-    aEsp.position.set(1.06, 0.08, -0.04);
+    aEsp.scale.setScalar(0.32);
+    aEsp.position.set(1.02, 0.08, -0.04);
     this.arenaCaneArm.add(aEsp);
 
     const aTof = buildVl53l0x();
-    aTof.scale.setScalar(0.42);
-    aTof.position.set(2.68, 0.1, 0);
+    aTof.scale.setScalar(0.4);
+    aTof.position.set(2.58, 0.1, 0);
     this.arenaCaneArm.add(aTof);
 
-    // Haptic vibration glowing rings around the grip (visible when buzzing!)
+    // Haptic vibration glowing ring around the rubber grip
     this.buzzRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.24, 0.025, 12, 28),
+      new THREE.TorusGeometry(0.22, 0.024, 12, 28),
       new THREE.MeshBasicMaterial({ color: 0xd9384a, transparent: true, opacity: 0.0 })
     );
     this.buzzRing.rotation.y = Math.PI / 2;
-    this.buzzRing.position.set(0.15, 0, 0);
+    this.buzzRing.position.set(0.14, 0, 0);
     this.arenaCaneArm.add(this.buzzRing);
 
-    // Soft Classroom Practice Obstacle Box (cardboard / foam block like RoverKit!)
+    // ---- 5. PRETTY SPECIAL-ED TEACHER WITH LIVE DASHBOARD LAPTOP DESK ----
+    this.teacherRig = buildPrettyTeacherWithDesk();
+    this.teacherRig.root.position.set(-0.35, 0.03, -2.05);
+    this.teacherRig.root.rotation.y = -0.18; // warmly angled toward the girl & practice lane!
+    this.arenaRoot.add(this.teacherRig.root);
+
+    // Initialize the live teacher laptop texture right away
+    drawTeacherLaptopScreen(
+      this.teacherRig.screenCanvas,
+      this.teacherRig.screenTex,
+      this.simState,
+      0,
+      false
+    );
+
+    // ---- 6. Soft Padded Special-Ed Classroom Foam Obstacle Block ----
     this.obstacleBox = new THREE.Group();
     const obsBody = new THREE.Mesh(
-      new THREE.BoxGeometry(1.15, 1.35, 1.75),
-      new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.78 })
+      new THREE.BoxGeometry(1.05, 1.15, 1.65),
+      new THREE.MeshStandardMaterial({ color: 0xf4a261, roughness: 0.72 }) // bright high-contrast soft foam mat block
     );
-    obsBody.position.set(0.575, 0.675, 0);
+    obsBody.position.set(0.525, 0.575, 0);
     obsBody.castShadow = true;
     obsBody.receiveShadow = true;
     this.obstacleBox.add(obsBody);
 
-    // Packing tape stripe on top of obstacle box
-    const tape = new THREE.Mesh(
-      new THREE.BoxGeometry(1.16, 0.02, 0.24),
-      new THREE.MeshStandardMaterial({ color: 0xb08968, roughness: 0.6 })
+    // High-contrast top cushion pad (safe soft-play classroom obstacle!)
+    const cushionTop = new THREE.Mesh(
+      new THREE.BoxGeometry(1.07, 0.12, 1.67),
+      new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.65 })
     );
-    tape.position.set(0.575, 1.36, 0);
-    this.obstacleBox.add(tape);
+    cushionTop.position.set(0.525, 1.16, 0);
+    this.obstacleBox.add(cushionTop);
 
-    this.obstacleBox.position.set(this.arenaTipOriginX + 55 * this.arenaUnitsPerCm, 0.02, 0);
+    this.obstacleBox.position.set(this.arenaTipOriginX + 55 * this.arenaUnitsPerCm, 0.03, 0.45);
     this.arenaRoot.add(this.obstacleBox);
 
-    // Volumetric VL53L0X Laser Beam Cone + Glowing Hit Dot on Obstacle!
-    const beamGeom = new THREE.ConeGeometry(0.32, 1.0, 24, 1, true);
+    // ---- 7. Volumetric VL53L0X Laser Beam Cone + Glowing Hit Dot ----
+    const beamGeom = new THREE.ConeGeometry(0.28, 1.0, 24, 1, true);
     beamGeom.translate(0, -0.5, 0);
-    beamGeom.rotateZ(Math.PI / 2); // apex at origin, opens along +X
+    beamGeom.rotateZ(Math.PI / 2);
     this.laserBeamMat = new THREE.MeshBasicMaterial({
       color: 0x1f9a78,
       transparent: true,
-      opacity: 0.26,
+      opacity: 0.25,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -1077,12 +1891,12 @@ export class SmartSightScene {
     this.arenaRoot.add(this.laserBeamMesh);
 
     this.laserHitDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 16, 16),
+      new THREE.SphereGeometry(0.08, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0x1f9a78 })
     );
     this.arenaRoot.add(this.laserHitDot);
 
-    // Floating Cloud / Wi-Fi Target Marker (for animated JSON packet sync!)
+    // Floating Firebase JSON Packets flying directly from the cane ESP32 to Teacher's Laptop!
     this.wifiPacketsGroup = new THREE.Group();
     this.arenaRoot.add(this.wifiPacketsGroup);
   }
@@ -1199,9 +2013,11 @@ export class SmartSightScene {
       this.setCameraTarget([0.2, 4.8, 7.4], [0.0, 0.78, 0.0]);
     } else if (s === 7) {
       if (this.chaseView) {
-        this.setCameraTarget([-6.2, 3.8, 3.8], [0.0, 0.8, 0.0]);
+        // Close-up over teacher's dashboard laptop & looking at the girl!
+        this.setCameraTarget([-5.9, 3.6, 4.4], [-0.2, 1.1, -0.4]);
       } else {
-        this.setCameraTarget([-0.9, 5.4, 8.8], [-0.4, 0.9, 0.0]);
+        // Cozy classroom 3/4 view framing cute girl, pretty teacher + laptop, whiteboard & obstacle!
+        this.setCameraTarget([-1.8, 4.8, 9.4], [-0.2, 1.15, -0.5]);
       }
     }
   }
@@ -1300,10 +2116,38 @@ export class SmartSightScene {
     });
   }
 
-  updateSimConfig({ level, mlClass, obstacleDistCm }) {
+  updateSimConfig({ level, mlClass, obstacleDistCm, streak, awaitingTeacher }) {
     if (level !== undefined) this.simState.level = level;
     if (mlClass !== undefined) this.simState.mlClass = mlClass;
     if (obstacleDistCm !== undefined) this.simState.obstacleDistCm = obstacleDistCm;
+    if (streak !== undefined) this.simState.streak = streak;
+    if (awaitingTeacher !== undefined) this.simState.awaitingTeacher = awaitingTeacher;
+    if (this.teacherRig) {
+      drawTeacherLaptopScreen(
+        this.teacherRig.screenCanvas,
+        this.teacherRig.screenTex,
+        this.simState,
+        this.simState.streak,
+        this.simState.awaitingTeacher
+      );
+    }
+  }
+
+  triggerTeacherFeedback(passed, customMessage = null) {
+    if (!this.teacherRig) return;
+    const msg =
+      customMessage ||
+      (passed ? 'Bagus Aina! ✓' : 'Sweep wider, dear!');
+    drawTeacherSpeechBubble(
+      this.teacherRig.bubbleCanvas,
+      this.teacherRig.bubbleTex,
+      msg,
+      passed ? 'ok' : 'err'
+    );
+    this.simState.bubbleTimer = 2.6;
+    if (passed) {
+      this.simState.teacherCheerTimer = 1.6;
+    }
   }
 
   triggerBuzzVisual(durationFrames = 42) {
@@ -1312,10 +2156,10 @@ export class SmartSightScene {
 
   spawnFirebasePacket(isSuccess) {
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11, 14, 14),
+      new THREE.SphereGeometry(0.1, 14, 14),
       new THREE.MeshBasicMaterial({ color: isSuccess ? 0x1f9a78 : 0xd9384a })
     );
-    ball.position.set(-1.8, 1.3, 0.2);
+    ball.position.set(-2.1, 1.05, 0.65);
     this.wifiPacketsGroup.add(ball);
     this.simState.packets.push({ mesh: ball, t: 0 });
   }
@@ -1457,7 +2301,42 @@ export class SmartSightScene {
     // Pivot cane left/right (yaw around Y axis) + slight erratic lift for C4
     const jitter = st.buzzTimer > 0 ? (Math.random() - 0.5) * 0.035 : 0;
     this.canePivot.rotation.y = (-angleDeg * Math.PI) / 180 + jitter;
-    this.arenaCaneArm.rotation.z = -0.47 + pitchLift;
+    this.arenaCaneArm.rotation.z = -0.39 + pitchLift;
+
+    // Gentle lively breathing/bobbing on cute girl student
+    if (this.studentGroup) {
+      this.studentGroup.position.y = 0.04 + Math.sin(t * 3.0) * 0.015;
+    }
+
+    // Teacher gentle monitoring head nod, cheering wave & speech bubble fade!
+    if (this.teacherRig) {
+      this.teacherRig.tHeadGroup.rotation.y = -0.18 + Math.sin(t * 1.4) * 0.12;
+      this.teacherRig.tHeadGroup.rotation.x = 0.06 + Math.sin(t * 2.1) * 0.04;
+
+      if (st.teacherCheerTimer > 0) {
+        st.teacherCheerTimer = Math.max(0, st.teacherCheerTimer - dt);
+        this.teacherRig.tCheerArm.rotation.z = 2.15 + Math.sin(t * 14) * 0.25; // happy high wave!
+        this.teacherRig.tCheerArm.rotation.x = -0.2;
+      } else {
+        this.teacherRig.tCheerArm.rotation.z = THREE.MathUtils.lerp(
+          this.teacherRig.tCheerArm.rotation.z,
+          0.22,
+          0.1
+        );
+        this.teacherRig.tCheerArm.rotation.x = THREE.MathUtils.lerp(
+          this.teacherRig.tCheerArm.rotation.x,
+          -0.35,
+          0.1
+        );
+      }
+
+      if (st.bubbleTimer > 0) {
+        st.bubbleTimer = Math.max(0, st.bubbleTimer - dt);
+        this.teacherRig.bubbleSprite.material.opacity = Math.min(1, st.bubbleTimer * 2);
+      } else {
+        this.teacherRig.bubbleSprite.material.opacity = 0;
+      }
+    }
 
     // Update haptic ring visual on cane grip
     if (st.buzzTimer > 0) {
@@ -1473,6 +2352,7 @@ export class SmartSightScene {
     const useLaser = st.level >= 3;
     this.obstacleBox.visible = useLaser;
     this.targetBandMesh.visible = useLaser;
+    if (this.targetBandOutline) this.targetBandOutline.visible = useLaser;
     const obsFrontX = this.arenaTipOriginX + st.obstacleDistCm * this.arenaUnitsPerCm;
     this.obstacleBox.position.x = obsFrontX;
 
@@ -1482,7 +2362,7 @@ export class SmartSightScene {
     this.laserHitDot.visible = showBeam;
 
     if (showBeam) {
-      const tofWorld = new THREE.Vector3(2.68, 0.1, 0);
+      const tofWorld = new THREE.Vector3(2.58, 0.1, 0);
       this.arenaCaneArm.localToWorld(tofWorld);
 
       const inBand = st.obstacleDistCm >= 40 && st.obstacleDistCm <= 70;
@@ -1497,14 +2377,14 @@ export class SmartSightScene {
       this.laserHitDot.position.set(obsFrontX - 0.02, tofWorld.y, tofWorld.z);
     }
 
-    // Animate flying Firebase JSON packets
+    // Animate flying Firebase JSON packets from ESP32 cane straight into Teacher's Laptop!
     for (let i = st.packets.length - 1; i >= 0; i--) {
       const p = st.packets[i];
-      p.t += dt * 1.4;
+      p.t += dt * 1.45;
       p.mesh.position.set(
-        THREE.MathUtils.lerp(-1.8, 3.8, p.t),
-        1.3 + Math.sin(p.t * Math.PI) * 2.2,
-        THREE.MathUtils.lerp(0.2, -2.5, p.t)
+        THREE.MathUtils.lerp(-2.1, -0.45, p.t),
+        1.05 + Math.sin(p.t * Math.PI) * 1.65 + p.t * 0.45,
+        THREE.MathUtils.lerp(0.65, -1.95, p.t)
       );
       if (p.t >= 1) {
         this.wifiPacketsGroup.remove(p.mesh);
