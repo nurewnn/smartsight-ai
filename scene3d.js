@@ -827,27 +827,34 @@ function buildCuteGirlStudent() {
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x3b2417, roughness: 0.55 });
   const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xfdc94f, roughness: 0.35 }); // sunny yellow hair bows!
 
-  // Short child-proportioned legs + white socks + cute pink shoes (Age 5–8 scale!)
+  // Articulated short child-proportioned legs + white socks + cute pink shoes (hip-pivoted for walking!)
+  const legPivots = [];
   [-0.14, 0.14].forEach((lz) => {
+    const hipPivot = new THREE.Group();
+    hipPivot.position.set(0, 0.72, lz);
+    g.add(hipPivot);
+
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.54, 16), skinMat);
-    leg.position.set(0, 0.44, lz);
+    leg.position.set(0, -0.28, 0);
     leg.castShadow = true;
-    g.add(leg);
+    hipPivot.add(leg);
 
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.2, 16), sockMat);
-    sock.position.set(0, 0.2, lz);
-    g.add(sock);
+    sock.position.set(0, -0.52, 0);
+    hipPivot.add(sock);
 
     const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.14, 8, 14), shoeMat);
     shoe.rotation.z = Math.PI / 2;
-    shoe.position.set(0.06, 0.08, lz);
+    shoe.position.set(0.06, -0.64, 0);
     shoe.castShadow = true;
-    g.add(shoe);
+    hipPivot.add(shoe);
 
     // Cute white bow strap on shoe
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.14), sockMat);
-    strap.position.set(0.05, 0.13, lz);
-    g.add(strap);
+    strap.position.set(0.05, -0.59, 0);
+    hipPivot.add(strap);
+
+    legPivots.push(hipPivot);
   });
 
   // Flared cute pinafore skirt
@@ -868,20 +875,26 @@ function buildCuteGirlStudent() {
   collar.position.set(0, 1.44, 0);
   g.add(collar);
 
-  // Left arm (resting gently by her side with puffed blouse sleeve)
+  // Left arm (shoulder-pivoted so it swings naturally while walking!)
+  const leftArmPivot = new THREE.Group();
+  leftArmPivot.position.set(0, 1.36, -0.25);
+  g.add(leftArmPivot);
+
   const leftPuff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), shirtMat);
-  leftPuff.position.set(0, 1.36, -0.24);
-  g.add(leftPuff);
+  leftArmPivot.add(leftPuff);
 
   const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.44, 12), skinMat);
-  leftArm.position.set(0.04, 1.12, -0.27);
-  leftArm.rotation.x = 0.15;
+  leftArm.position.set(0.03, -0.24, -0.02);
   leftArm.castShadow = true;
-  g.add(leftArm);
+  leftArmPivot.add(leftArm);
 
   const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), skinMat);
-  leftHand.position.set(0.04, 0.9, -0.3);
-  g.add(leftHand);
+  leftHand.position.set(0.03, -0.46, -0.03);
+  leftArmPivot.add(leftHand);
+
+  g.userData.leftLeg = legPivots[0];
+  g.userData.rightLeg = legPivots[1];
+  g.userData.leftArm = leftArmPivot;
 
   // Right shoulder puff (connects smoothly to the animated cane arm!)
   const rightPuff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), shirtMat);
@@ -1296,6 +1309,11 @@ export class SmartSightScene {
       level: 3,
       mlClass: 'C1',
       obstacleDistCm: 55,
+      liveDistCm: 105,
+      studentWalkX: 0,      // 0 = starting mat (-3.45), up to +2.9 units forward
+      walkingAuto: false,
+      walkDir: 0,           // +1 forward (W), -1 back (S), 0 idle
+      walkPhase: 0,
       streak: 0,
       awaitingTeacher: false,
       buzzTimer: 0,
@@ -1744,11 +1762,13 @@ export class SmartSightScene {
     });
 
     // ---- 3. Target Distance Band & Sweep Arc Fan on Floor ----
-    this.arenaTipOriginX = -0.35;
-    this.arenaUnitsPerCm = 0.05;
+    // Fixed obstacle sits near the right end of the practice mat (x = 3.15).
+    // Aina starts at x = -3.45 (cane tip ≈ -0.60, ~105 cm from obstacle) and walks forward along the yellow tactile strip!
+    this.arenaUnitsPerCm = 0.036;
+    this.arenaObstacleX = 3.2;
 
-    const bandWidth = (70 - 40) * this.arenaUnitsPerCm; // 1.5 units
-    const bandCenterX = this.arenaTipOriginX + 55 * this.arenaUnitsPerCm;
+    const bandWidth = (70 - 40) * this.arenaUnitsPerCm; // 30 cm zone in front of obstacle
+    const bandCenterX = this.arenaObstacleX - 55 * this.arenaUnitsPerCm;
     this.targetBandMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(bandWidth, 3.0),
       new THREE.MeshBasicMaterial({ color: 0x1f9a78, transparent: true, opacity: 0.18 })
@@ -1765,28 +1785,32 @@ export class SmartSightScene {
     this.targetBandOutline.position.set(bandCenterX, 0.06, 0.45);
     this.arenaRoot.add(this.targetBandOutline);
 
-    // Reference Sweep Arc Fan on Floor (±30 deg around student)
+    // ---- 4. CUTE 3D YOUNG GIRL STUDENT ("Aina", Age 5–8) + Walking Mover Group ----
+    this.studentMover = new THREE.Group();
+    this.studentMover.position.set(-3.45, 0, 0.45);
+    this.arenaRoot.add(this.studentMover);
+
+    // Reference Sweep Arc Fan on Floor moves along with Aina!
     const arcShape = new THREE.Shape();
     arcShape.moveTo(0, 0);
-    arcShape.absarc(0, 0, 2.95, -Math.PI / 6, Math.PI / 6, false);
+    arcShape.absarc(0, 0, 2.75, -Math.PI / 6, Math.PI / 6, false);
     arcShape.closePath();
     const arcMesh = new THREE.Mesh(
       new THREE.ShapeGeometry(arcShape, 32),
       new THREE.MeshBasicMaterial({ color: 0xfdc94f, transparent: true, opacity: 0.2, side: THREE.DoubleSide })
     );
     arcMesh.rotation.x = Math.PI / 2;
-    arcMesh.position.set(-3.15, 0.055, 0.45);
-    this.arenaRoot.add(arcMesh);
+    arcMesh.position.set(0.25, 0.055, 0);
+    this.studentMover.add(arcMesh);
 
-    // ---- 4. CUTE 3D YOUNG GIRL STUDENT (Age 5–8) + SmartSight AI White Cane ----
     this.studentGroup = buildCuteGirlStudent();
-    this.studentGroup.position.set(-3.45, 0.04, 0.45);
-    this.arenaRoot.add(this.studentGroup);
+    this.studentGroup.position.set(0, 0.04, 0);
+    this.studentMover.add(this.studentGroup);
 
-    // Right arm & pivoting SmartSight AI Cane Assembly (fitted to child's height!)
+    // Right arm & pivoting SmartSight AI Cane Assembly (moves seamlessly with Aina!)
     this.canePivot = new THREE.Group();
-    this.canePivot.position.set(-3.1, 1.24, 0.7);
-    this.arenaRoot.add(this.canePivot);
+    this.canePivot.position.set(0.35, 1.24, 0.25);
+    this.studentMover.add(this.canePivot);
 
     // Child forearm reaching to the cane handle
     const arm = new THREE.Mesh(
@@ -1873,7 +1897,7 @@ export class SmartSightScene {
     cushionTop.position.set(0.525, 1.16, 0);
     this.obstacleBox.add(cushionTop);
 
-    this.obstacleBox.position.set(this.arenaTipOriginX + 55 * this.arenaUnitsPerCm, 0.03, 0.45);
+    this.obstacleBox.position.set(this.arenaObstacleX, 0.03, 0.45);
     this.arenaRoot.add(this.obstacleBox);
 
     // ---- 7. Volumetric VL53L0X Laser Beam Cone + Glowing Hit Dot ----
@@ -2116,12 +2140,28 @@ export class SmartSightScene {
     });
   }
 
-  updateSimConfig({ level, mlClass, obstacleDistCm, streak, awaitingTeacher }) {
-    if (level !== undefined) this.simState.level = level;
+  updateSimConfig({ level, mlClass, obstacleDistCm, streak, awaitingTeacher, walkingAuto, walkDir }) {
+    if (level !== undefined) {
+      this.simState.level = level;
+      if (level <= 2) {
+        // Levels 1 & 2 are stationary practice stations!
+        this.simState.walkingAuto = false;
+        this.simState.studentWalkX = 0;
+      }
+    }
     if (mlClass !== undefined) this.simState.mlClass = mlClass;
-    if (obstacleDistCm !== undefined) this.simState.obstacleDistCm = obstacleDistCm;
+    if (obstacleDistCm !== undefined) {
+      this.simState.obstacleDistCm = obstacleDistCm;
+      // Reposition Aina cleanly so the VL53L0X sensor sits at the requested distance!
+      const targetWalkX = THREE.MathUtils.clamp((108 - obstacleDistCm) * this.arenaUnitsPerCm, 0, 3.05);
+      this.simState.studentWalkX = targetWalkX;
+      this.simState.liveDistCm = obstacleDistCm;
+    }
     if (streak !== undefined) this.simState.streak = streak;
     if (awaitingTeacher !== undefined) this.simState.awaitingTeacher = awaitingTeacher;
+    if (walkingAuto !== undefined) this.simState.walkingAuto = walkingAuto;
+    if (walkDir !== undefined) this.simState.walkDir = walkDir;
+
     if (this.teacherRig) {
       drawTeacherLaptopScreen(
         this.teacherRig.screenCanvas,
@@ -2131,6 +2171,21 @@ export class SmartSightScene {
         this.simState.awaitingTeacher
       );
     }
+  }
+
+  resetStudentWalk() {
+    this.simState.studentWalkX = 0;
+    this.simState.walkingAuto = false;
+    this.simState.walkDir = 0;
+    this.simState.liveDistCm = 108;
+    this.simState.obstacleDistCm = 108;
+  }
+
+  startAutoWalk() {
+    this.simState.studentWalkX = 0;
+    this.simState.walkingAuto = true;
+    this.simState.walkDir = 0;
+    this.simState.liveDistCm = 108;
   }
 
   triggerTeacherFeedback(passed, customMessage = null) {
@@ -2155,13 +2210,14 @@ export class SmartSightScene {
   }
 
   spawnFirebasePacket(isSuccess) {
+    const startX = (this.studentMover ? this.studentMover.position.x : -3.45) + 1.25;
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.1, 14, 14),
       new THREE.MeshBasicMaterial({ color: isSuccess ? 0x1f9a78 : 0xd9384a })
     );
-    ball.position.set(-2.1, 1.05, 0.65);
+    ball.position.set(startX, 1.05, 0.65);
     this.wifiPacketsGroup.add(ball);
-    this.simState.packets.push({ mesh: ball, t: 0 });
+    this.simState.packets.push({ mesh: ball, startX, t: 0 });
   }
 
   // =======================================================================
@@ -2298,24 +2354,72 @@ export class SmartSightScene {
     st.gzDps = gzDps;
     st.ayG = ayG;
 
+    // ---- WALKING LOCOMOTION & REALISTIC IN-STEP LEG ANIMATION ----
+    let isMoving = false;
+    const walkSpeed = 0.72; // gentle child walking pace (units/sec)
+    const maxWalkX = 3.05;  // stops just before bumping into the foam block
+
+    if (st.walkDir !== 0) {
+      // Manual W/S walking control works in Level 2, 3, and Final (Level 1 is stationary hold)
+      if (st.level >= 2) {
+        st.studentWalkX = THREE.MathUtils.clamp(
+          st.studentWalkX + st.walkDir * walkSpeed * 1.25 * dt,
+          0,
+          maxWalkX
+        );
+        isMoving = true;
+      }
+    } else if (st.walkingAuto) {
+      // Auto-Walk along yellow tactile strip!
+      // In Level 3 / Final, Aina walks steadily until reaching the 55 cm target zone (or stops and buzzes if error)
+      const stopTargetX = st.level >= 3 ? (108 - 55) * this.arenaUnitsPerCm : 1.85;
+      if (st.studentWalkX < stopTargetX) {
+        st.studentWalkX = Math.min(stopTargetX, st.studentWalkX + walkSpeed * dt);
+        isMoving = true;
+      } else {
+        st.walkingAuto = false;
+        this.callbacks.onAutoWalkArrived?.();
+      }
+    }
+
+    if (this.studentMover) {
+      this.studentMover.position.x = -3.45 + st.studentWalkX;
+    }
+
     // Pivot cane left/right (yaw around Y axis) + slight erratic lift for C4
     const jitter = st.buzzTimer > 0 ? (Math.random() - 0.5) * 0.035 : 0;
     this.canePivot.rotation.y = (-angleDeg * Math.PI) / 180 + jitter;
     this.arenaCaneArm.rotation.z = -0.39 + pitchLift;
 
-    // Gentle lively breathing/bobbing on cute girl student
+    // Realistic child walking gait (legs swing opposite to cane sweep for authentic O&M "in-step" technique!)
     if (this.studentGroup) {
-      this.studentGroup.position.y = 0.04 + Math.sin(t * 3.0) * 0.015;
+      const { leftLeg, rightLeg, leftArm } = this.studentGroup.userData;
+      if (isMoving) {
+        st.walkPhase += dt * 6.5;
+        const swing = Math.sin(st.walkPhase) * 0.42;
+        if (leftLeg) leftLeg.rotation.z = swing;
+        if (rightLeg) rightLeg.rotation.z = -swing;
+        if (leftArm) leftArm.rotation.z = -swing * 0.6;
+        // Cute little bounce on each step!
+        this.studentGroup.position.y = 0.04 + Math.abs(Math.sin(st.walkPhase)) * 0.055;
+      } else {
+        if (leftLeg) leftLeg.rotation.z = THREE.MathUtils.lerp(leftLeg.rotation.z, 0, 0.16);
+        if (rightLeg) rightLeg.rotation.z = THREE.MathUtils.lerp(rightLeg.rotation.z, 0, 0.16);
+        if (leftArm) leftArm.rotation.z = THREE.MathUtils.lerp(leftArm.rotation.z, 0, 0.16);
+        this.studentGroup.position.y = 0.04 + Math.sin(t * 3.0) * 0.014;
+      }
     }
 
     // Teacher gentle monitoring head nod, cheering wave & speech bubble fade!
     if (this.teacherRig) {
-      this.teacherRig.tHeadGroup.rotation.y = -0.18 + Math.sin(t * 1.4) * 0.12;
-      this.teacherRig.tHeadGroup.rotation.x = 0.06 + Math.sin(t * 2.1) * 0.04;
+      // Teacher gently tracks Aina as she walks forward across the classroom!
+      const lookTrack = -0.32 + (st.studentWalkX / maxWalkX) * 0.65;
+      this.teacherRig.tHeadGroup.rotation.y = lookTrack + Math.sin(t * 1.4) * 0.08;
+      this.teacherRig.tHeadGroup.rotation.x = 0.06 + Math.sin(t * 2.1) * 0.03;
 
       if (st.teacherCheerTimer > 0) {
         st.teacherCheerTimer = Math.max(0, st.teacherCheerTimer - dt);
-        this.teacherRig.tCheerArm.rotation.z = 2.15 + Math.sin(t * 14) * 0.25; // happy high wave!
+        this.teacherRig.tCheerArm.rotation.z = 2.15 + Math.sin(t * 14) * 0.25;
         this.teacherRig.tCheerArm.rotation.x = -0.2;
       } else {
         this.teacherRig.tCheerArm.rotation.z = THREE.MathUtils.lerp(
@@ -2348,13 +2452,34 @@ export class SmartSightScene {
       this.buzzRing.material.opacity = 0;
     }
 
-    // Update obstacle visibility & position based on curriculum level (Levels 3 & 4 use VL53L0X)
+    // Compute REAL-TIME VL53L0X optical distance from cane sensor to the fixed classroom foam block!
     const useLaser = st.level >= 3;
     this.obstacleBox.visible = useLaser;
     this.targetBandMesh.visible = useLaser;
     if (this.targetBandOutline) this.targetBandOutline.visible = useLaser;
-    const obsFrontX = this.arenaTipOriginX + st.obstacleDistCm * this.arenaUnitsPerCm;
-    this.obstacleBox.position.x = obsFrontX;
+
+    const tofWorld = new THREE.Vector3(2.58, 0.1, 0);
+    this.arenaCaneArm.localToWorld(tofWorld);
+    const rawDistUnits = Math.max(0.35, this.arenaObstacleX - tofWorld.x);
+    const liveDistCm = THREE.MathUtils.clamp(Math.round((rawDistUnits / this.arenaUnitsPerCm) * 10) / 10, 15, 130);
+    st.liveDistCm = liveDistCm;
+    st.obstacleDistCm = liveDistCm;
+
+    // Auto-buzz safety warning if Aina walks TOO CLOSE (< 40 cm) in Level 3/4!
+    if (useLaser && liveDistCm < 40 && isMoving && st.buzzTimer <= 0) {
+      st.buzzTimer = 18;
+    }
+
+    // Update live Teacher Laptop Screen smoothly every ~10 frames while walking
+    if (this.teacherRig && isMoving && Math.floor(t * 20) % 3 === 0) {
+      drawTeacherLaptopScreen(
+        this.teacherRig.screenCanvas,
+        this.teacherRig.screenTex,
+        st,
+        st.streak,
+        st.awaitingTeacher
+      );
+    }
 
     // Update volumetric VL53L0X laser beam & hit dot!
     const showBeam = useLaser && this.showLaserBeam;
@@ -2362,19 +2487,15 @@ export class SmartSightScene {
     this.laserHitDot.visible = showBeam;
 
     if (showBeam) {
-      const tofWorld = new THREE.Vector3(2.58, 0.1, 0);
-      this.arenaCaneArm.localToWorld(tofWorld);
-
-      const inBand = st.obstacleDistCm >= 40 && st.obstacleDistCm <= 70;
+      const inBand = liveDistCm >= 40 && liveDistCm <= 70;
       const beamColor = inBand ? 0x1f9a78 : 0xd9384a;
       this.laserBeamMat.color.setHex(beamColor);
       this.laserHitDot.material.color.setHex(beamColor);
 
-      const distUnits = Math.max(0.35, obsFrontX - tofWorld.x);
       this.laserBeamMesh.position.copy(tofWorld);
-      this.laserBeamMesh.scale.set(distUnits, 1, 1);
+      this.laserBeamMesh.scale.set(rawDistUnits, 1, 1);
 
-      this.laserHitDot.position.set(obsFrontX - 0.02, tofWorld.y, tofWorld.z);
+      this.laserHitDot.position.set(this.arenaObstacleX - 0.02, tofWorld.y, tofWorld.z);
     }
 
     // Animate flying Firebase JSON packets from ESP32 cane straight into Teacher's Laptop!
@@ -2382,7 +2503,7 @@ export class SmartSightScene {
       const p = st.packets[i];
       p.t += dt * 1.45;
       p.mesh.position.set(
-        THREE.MathUtils.lerp(-2.1, -0.45, p.t),
+        THREE.MathUtils.lerp(p.startX ?? -2.1, -0.45, p.t),
         1.05 + Math.sin(p.t * Math.PI) * 1.65 + p.t * 0.45,
         THREE.MathUtils.lerp(0.65, -1.95, p.t)
       );

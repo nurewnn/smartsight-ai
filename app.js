@@ -93,6 +93,10 @@ const scene3d = new SmartSightScene(
     },
     onArenaTick: (sim) => {
       updateArenaTickUI(sim);
+    },
+    onAutoWalkArrived: () => {
+      appendSerial('Aina reached the target zone along the tactile strip — evaluating 2s trial...', 'warn');
+      evaluateTrial();
     }
   }
 );
@@ -646,14 +650,29 @@ function renderRightPanel() {
         </button>
       </div>
 
+      <div class="section-bar">
+        <span class="section-heading">3. WALKING PRACTICE CONTROLS</span>
+        <span class="section-counter" id="walkModeBadge">${state.level === 1 ? 'STATIC (LVL 1)' : 'WALK ENABLED'}</span>
+      </div>
+      <div class="actuator-row" style="margin-bottom:8px;">
+        <button type="button" class="footer-btn-next" style="width:100%; justify-content:center; font-size:0.8rem; padding:8px 10px;" id="btnAutoWalk" ${state.level === 1 ? 'disabled' : ''}>
+          🚶‍♀️ Auto-Walk &amp; Test
+        </button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="footer-btn-back" style="flex:1; padding:8px 6px; font-size:0.78rem;" id="btnWalkBack" title="Hold S to step back" ${state.level === 1 ? 'disabled' : ''}>◀ S</button>
+          <button type="button" class="footer-btn-back" style="flex:1; padding:8px 6px; font-size:0.78rem;" id="btnWalkFwd" title="Hold W to walk forward" ${state.level === 1 ? 'disabled' : ''}>W ▶</button>
+          <button type="button" class="footer-btn-back" style="padding:8px 8px; font-size:0.78rem;" id="btnResetWalk" title="Return to starting mat">↺</button>
+        </div>
+      </div>
+
       <div class="slider-card" style="opacity:${useLaser ? '1' : '0.45'}">
         <div class="slider-top">
-          <span>VL53L0X Obstacle Distance</span>
-          <span style="font-family:var(--font-mono); color:${!useLaser ? 'var(--ink-muted)' : inBand ? 'var(--teal)' : 'var(--danger)'}">
-            ${useLaser ? `${state.obstacleDistCm} cm (${inBand ? 'IN BAND' : 'OUT'})` : 'OFF (Level ' + state.level + ')'}
+          <span>VL53L0X Sensor-to-Obstacle</span>
+          <span id="simObsDistLabel" style="font-family:var(--font-mono); color:${!useLaser ? 'var(--ink-muted)' : inBand ? 'var(--teal)' : 'var(--danger)'}">
+            ${useLaser ? `${state.obstacleDistCm.toFixed(0)} cm (${inBand ? 'IN BAND' : 'OUT'})` : 'OFF (Level ' + state.level + ')'}
           </span>
         </div>
-        <input type="range" id="simObsSlider" min="20" max="110" value="${state.obstacleDistCm}" ${useLaser ? '' : 'disabled'} />
+        <input type="range" id="simObsSlider" min="20" max="110" value="${Math.round(state.obstacleDistCm)}" ${useLaser ? '' : 'disabled'} />
       </div>
 
       <button type="button" class="record-cta" id="btnRecordTrial">
@@ -682,7 +701,7 @@ function renderRightPanel() {
       </div>
 
       <div class="kbd-strip">
-        <kbd>1</kbd>–<kbd>4</kbd> sweep · <kbd>Space</kbd> evaluate · <kbd>B</kbd> buzz · <kbd>C</kbd> camera
+        <kbd>W</kbd>/<kbd>S</kbd> walk · <kbd>1</kbd>–<kbd>4</kbd> sweep · <kbd>Space</kbd> evaluate · <kbd>B</kbd> buzz · <kbd>C</kbd> cam
       </div>
 
       <div class="serial-box">
@@ -726,7 +745,33 @@ function renderRightPanel() {
     const obsSlider = document.getElementById('simObsSlider');
     obsSlider?.addEventListener('input', (e) => {
       state.obstacleDistCm = Number(e.target.value);
-      scene3d.updateSimConfig({ obstacleDistCm: state.obstacleDistCm });
+      scene3d.updateSimConfig({ obstacleDistCm: state.obstacleDistCm, walkingAuto: false });
+      renderRightPanel();
+    });
+
+    // Walking Practice Controls (Auto-Walk, Hold Forward W, Hold Back S, Reset Start)
+    document.getElementById('btnAutoWalk')?.addEventListener('click', () => {
+      if (state.level === 1) return;
+      scene3d.startAutoWalk();
+      appendSerial(`Aina walking along tactile paving strip (Level ${state.level})...`, 'ok');
+    });
+
+    const bindHoldWalk = (elId, dir) => {
+      const btn = document.getElementById(elId);
+      if (!btn) return;
+      const start = () => scene3d.updateSimConfig({ walkDir: dir, walkingAuto: false });
+      const stop = () => scene3d.updateSimConfig({ walkDir: 0 });
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+    };
+    bindHoldWalk('btnWalkFwd', 1);
+    bindHoldWalk('btnWalkBack', -1);
+
+    document.getElementById('btnResetWalk')?.addEventListener('click', () => {
+      scene3d.resetStudentWalk();
+      state.obstacleDistCm = 108;
+      appendSerial('Aina returned to starting mat (108 cm from obstacle)');
       renderRightPanel();
     });
 
@@ -889,12 +934,26 @@ function updateArenaTickUI(sim) {
   state.ayHistory.push(sim.ayG * 75);
   if (state.ayHistory.length > 90) state.ayHistory.shift();
 
+  // Keep state.obstacleDistCm synced with Aina's live walking position!
+  state.obstacleDistCm = sim.liveDistCm;
+
   // Update KPI HUD
   const useLaser = sim.level >= 3;
-  const inBand = sim.obstacleDistCm >= 40 && sim.obstacleDistCm <= 70;
+  const inBand = sim.liveDistCm >= 40 && sim.liveDistCm <= 70;
   const distEl = document.getElementById('hudDistance');
-  distEl.innerHTML = useLaser ? `${sim.obstacleDistCm.toFixed(1)} <small>cm</small>` : 'OFF';
+  distEl.innerHTML = useLaser ? `${sim.liveDistCm.toFixed(1)} <small>cm</small>` : 'OFF';
   distEl.className = 'kpi-value ' + (!useLaser ? '' : inBand ? 'ok' : 'warn');
+
+  // Sync sidebar distance slider & label smoothly while Aina walks
+  const sliderEl = document.getElementById('simObsSlider');
+  const distLabel = document.getElementById('simObsDistLabel');
+  if (sliderEl && document.activeElement !== sliderEl && useLaser) {
+    sliderEl.value = String(Math.round(Math.min(110, Math.max(20, sim.liveDistCm))));
+  }
+  if (distLabel && useLaser) {
+    distLabel.textContent = `${sim.liveDistCm.toFixed(0)} cm (${inBand ? 'IN BAND' : 'OUT'})`;
+    distLabel.style.color = inBand ? 'var(--teal)' : 'var(--danger)';
+  }
 
   const clsEl = document.getElementById('hudMlClass');
   clsEl.textContent = sim.mlClass;
@@ -930,22 +989,31 @@ function drawMinimap(sim) {
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
   }
 
-  const pivotX = 28;
-  const pivotY = h / 2;
-  const caneLen = 44;
+  // Fixed foam obstacle on right of minimap (x = 122), Aina walks rightward from x = 20 -> x = 74!
+  const obsX = 122;
+  const pivotX = 18 + (sim.studentWalkX / 3.05) * 52;
+  const pivotY = h / 2 + 8;
+  const caneLen = 36;
 
-  // Target Distance Band (40–70cm) if Level >= 3
+  // Teacher's desk dot at top center of minimap
+  ctx.fillStyle = '#14b8a6';
+  ctx.fillRect(58, 12, 26, 12);
+  ctx.fillStyle = '#0e1932';
+  ctx.font = 'bold 8px sans-serif';
+  ctx.fillText('CIKGU', 58, 10);
+
+  // Target Distance Band (40–70cm in front of obstacle) if Level >= 3
   const useLaser = sim.level >= 3;
   if (useLaser) {
-    const bandX1 = pivotX + caneLen + 22;
-    const bandW = 24;
+    const bandX1 = obsX - 42;
+    const bandW = 20;
     ctx.fillStyle = 'rgba(31, 154, 120, 0.18)';
-    ctx.fillRect(bandX1, 16, bandW, h - 32);
+    ctx.fillRect(bandX1, 32, bandW, h - 44);
     ctx.strokeStyle = '#1f9a78';
-    ctx.strokeRect(bandX1, 16, bandW, h - 32);
+    ctx.strokeRect(bandX1, 32, bandW, h - 44);
   }
 
-  // Reference ±30 deg sweep fan
+  // Reference ±30 deg sweep fan moving with Aina!
   ctx.fillStyle = 'rgba(253, 201, 79, 0.25)';
   ctx.beginPath();
   ctx.moveTo(pivotX, pivotY);
@@ -953,10 +1021,10 @@ function drawMinimap(sim) {
   ctx.closePath();
   ctx.fill();
 
-  // Student dot
-  ctx.fillStyle = '#0e1932';
+  // Student dot (pink for Aina!)
+  ctx.fillStyle = '#ec4899';
   ctx.beginPath();
-  ctx.arc(pivotX - 4, pivotY, 7, 0, Math.PI * 2);
+  ctx.arc(pivotX - 3, pivotY, 6.5, 0, Math.PI * 2);
   ctx.fill();
 
   // Sweeping cane vector
@@ -972,8 +1040,7 @@ function drawMinimap(sim) {
 
   // Obstacle block + Laser ray
   if (useLaser) {
-    const obsX = pivotX + caneLen + ((sim.obstacleDistCm - 20) / 90) * 58;
-    const inBand = sim.obstacleDistCm >= 40 && sim.obstacleDistCm <= 70;
+    const inBand = sim.liveDistCm >= 40 && sim.liveDistCm <= 70;
     ctx.strokeStyle = inBand ? '#1f9a78' : '#d9384a';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([3, 2]);
@@ -983,8 +1050,8 @@ function drawMinimap(sim) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#d4a373';
-    ctx.strokeStyle = '#8b5e34';
+    ctx.fillStyle = '#f4a261';
+    ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 1.5;
     ctx.fillRect(obsX, pivotY - 22, 14, 44);
     ctx.strokeRect(obsX, pivotY - 22, 14, 44);
@@ -1252,6 +1319,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
       evaluateTrial();
+    } else if (e.key.toLowerCase() === 'w') {
+      scene3d.updateSimConfig({ walkDir: 1, walkingAuto: false });
+    } else if (e.key.toLowerCase() === 's') {
+      scene3d.updateSimConfig({ walkDir: -1, walkingAuto: false });
     } else if (['1', '2', '3', '4'].includes(e.key)) {
       state.mlClass = 'C' + e.key;
       scene3d.updateSimConfig({ mlClass: state.mlClass });
@@ -1262,6 +1333,12 @@ window.addEventListener('keydown', (e) => {
     } else if (e.key.toLowerCase() === 'c') {
       document.getElementById('btnChaseCam').click();
     }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (['w', 's'].includes(e.key.toLowerCase())) {
+    scene3d.updateSimConfig({ walkDir: 0 });
   }
 });
 
